@@ -1400,15 +1400,17 @@ function viewClients() {
     <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cq" placeholder="Rechercher un nom, e-mail, MF" value="${esc(f.q)}"></label>
     <select id="csrc"><option value="">Toutes les provenances</option>${S.data.sources.map((s) => `<option value="${esc(s.id)}" ${f.src === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
   </div>
-  ${rows.length ? `<table class="list"><thead><tr><th>Client</th><th class="hide-sm">Contact</th><th>Provenance</th><th>Devise</th><th class="num hide-sm">Factures</th><th class="hide-sm">Créé le</th></tr></thead>
+  ${rows.length ? `<table class="list"><thead><tr><th>Client</th><th class="hide-sm">Contact</th><th>Provenance</th><th>Devise</th><th class="num hide-sm">Factures</th><th class="hide-sm">Créé le</th><th></th></tr></thead>
   <tbody>${rows.map((c) => `<tr class="click" data-id="${esc(c.id)}"><td><b>${esc(c.name)}</b>${c.tax_id ? `<div class="muted">MF ${esc(c.tax_id)}</div>` : ""}</td>
     <td class="hide-sm">${c.email || c.phone ? "" : `<span class="muted">—</span>`}${esc(c.email || "")}${c.phone ? `<div class="muted">${esc(c.phone)}</div>` : ""}</td>
     <td>${srcTag(c.source_id)}</td><td>${esc(c.currency)}</td><td class="num hide-sm">${count(c.id)}</td>
-    <td class="hide-sm">${MBInvoice.fmtDate(c.created_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="card empty">Aucun client.</div>`}`;
+    <td class="hide-sm">${MBInvoice.fmtDate(c.created_at)}</td>
+    <td class="num">${can("clients", "delete") ? `<button class="btn ghost small danger-text" type="button" data-delc="${esc(c.id)}">Supprimer</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<div class="card empty">Aucun client.</div>`}`;
   $("#new-c").addEventListener("click", () => clientModal(null, () => viewClients()));
   $("#cq").addEventListener("input", (e) => { S.cfilter.q = e.target.value; const p = e.target.selectionStart; viewClients(); $("#cq").focus(); $("#cq").setSelectionRange(p, p); });
   $("#csrc").addEventListener("change", (e) => { S.cfilter.src = e.target.value; viewClients(); });
-  document.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => clientModal(S.data.clients.find((c) => c.id === tr.dataset.id), () => viewClients())));
+  document.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", (e) => { if (e.target.closest("[data-delc]")) return; clientModal(S.data.clients.find((c) => c.id === tr.dataset.id), () => viewClients()); }));
+  document.querySelectorAll("[data-delc]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); deleteClient(S.data.clients.find((c) => c.id === b.dataset.delc), () => viewClients()); }));
 }
 
 function clientModal(c, done) {
@@ -1444,7 +1446,7 @@ function clientModal(c, done) {
   $("#c-inv")?.addEventListener("click", () => { closeModal(); openEditor(null, c.id); });
   $("#c-quote")?.addEventListener("click", () => { closeModal(); openEditor(null, c.id, "devis"); });
   $("#c-del")?.addEventListener("click", async () => {
-    try { await api("client.delete", { id: c.id }); await refresh(); closeModal(); toast("Client supprimé"); done && done(); } catch (err) { toast(err.message); }
+    closeModal(); deleteClient(c, done);
   });
 }
 
@@ -2227,6 +2229,19 @@ function openModal(html) { $("#modal-body").innerHTML = html; $("#modal").classL
 function closeModal() { $("#modal").classList.remove("on"); }
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+// Supprimer un client : refusé (avec le détail) s'il a des factures ou des devis
+async function deleteClient(c, done) {
+  if (!c) return;
+  const nInv = (S.data.invoices || []).filter((i) => i.client_id === c.id).length, nQ = (S.data.quotes || []).filter((q) => q.client_id === c.id).length;
+  const why = (msg) => openModal(`<h2 style="margin-top:0">Suppression impossible</h2><p style="font-size:15px;line-height:1.5">${esc(msg)}</p><div class="row-actions"><button class="btn" type="button" data-close>OK</button></div>`);
+  if (nInv || nQ) {
+    const parts = [nInv ? `${nInv} facture${nInv > 1 ? "s" : ""}` : "", nQ ? `${nQ} devis` : ""].filter(Boolean);
+    return why(`Impossible de supprimer « ${c.name} » : ${parts.join(" et ")} ${nInv + nQ > 1 ? "y sont rattachés" : "y est rattaché"}. Supprime d'abord ${nInv + nQ > 1 ? "ces éléments" : "cet élément"}.`);
+  }
+  if (!await confirmBox(`Supprimer définitivement le client « ${c.name} » ?`, { yes: "Oui, supprimer", danger: true })) return;
+  try { await api("client.delete", { id: c.id }); await refresh(); toast("Client supprimé"); done ? done() : render(); }
+  catch (err) { why(err.message); }
+}
 function confirmBox(msg, o = {}) {
   return new Promise((res) => {
     openModal(`${o.danger ? `<h2 style="margin-top:0;color:var(--bad)">Confirmer la suppression</h2>` : ""}<p style="font-size:16px;line-height:1.5">${esc(msg)}</p><div class="row-actions"><button class="btn ${o.danger ? "danger-solid" : ""}" id="yes">${esc(o.yes || "Confirmer")}</button><button class="btn ghost" id="no">Annuler</button></div>`);
