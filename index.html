@@ -207,7 +207,8 @@ table.list th{white-space:nowrap}
 #me-btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recur-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}
 .recur-opts{margin-top:10px}.recur-opts select{max-width:240px;display:inline-block}.recur-opts #k-rec-n{width:90px;display:inline-block;margin-left:8px}
-.people-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}.people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.person{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px;background:#fff;cursor:pointer;font-size:13.5px;user-select:none}.person input{margin:0}.person.on{border-color:var(--blue);background:#eaf0fa}.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#dde6f4;color:var(--blue);font-size:11px;font-weight:700}.av.lead{background:var(--blue);color:#fff}.resp{display:inline-flex;align-items:center;gap:3px}.scope{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.scope button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}.scope button.on{background:var(--blue);color:#fff}
+.people-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}.people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.person{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px;background:#fff;cursor:pointer;font-size:13.5px;user-select:none}.person input{margin:0}.person.on{border-color:var(--blue);background:#eaf0fa}.av{display:inline-grid;place-items:center;width:22px;height:22px;min-width:22px;flex:0 0 auto;aspect-ratio:1/1;box-sizing:border-box;line-height:1;overflow:hidden;border-radius:50%;background:#dde6f4;color:var(--blue);font-size:11px;font-weight:700}img.av{object-fit:cover;padding:0}.av.big{width:64px;height:64px;min-width:64px;font-size:22px}.av.mid{width:28px;height:28px;min-width:28px;font-size:12px}.photo-pick{display:flex;align-items:center;gap:12px}.who{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.who .sep{color:var(--muted);margin:0 2px}#me-btn{display:inline-flex;align-items:center;gap:6px}
+.av.lead{background:var(--blue);color:#fff;box-shadow:0 0 0 2px var(--blue)}.resp{display:inline-flex;align-items:center;gap:3px}.scope{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.scope button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}.scope button.on{background:var(--blue);color:#fff}
 .recur-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--blue);background:#eaf0fa;border-radius:999px;padding:1px 8px}
 .ed-head{position:sticky;top:var(--hh,64px);z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);padding:10px 0 12px;margin:-6px 0 8px;border-bottom:1px solid var(--line)}
 .ed-title{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}.ed-title h1{margin:0;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -678,6 +679,8 @@ function can(tab, op = "read") {
   return op === "read" ? !!(p.read || p.create || p.edit || p.delete) : !!p[op];
 }
 // Cache les boutons et bloque les champs que l'utilisateur n'a pas le droit d'utiliser
+// Partie « société et comptes bancaires » des Réglages : seulement si Hamed l'a ouverte
+const hasPerm = (tab, op = "read") => { if (isSuper()) return true; const p = (S.data.me.permissions || {})[tab] || {}; return op === "read" ? !!(p.read || p.create || p.edit || p.delete) : !!p[op]; };
 function applyPerms() {
   if (isSuper()) return;
   const t = S.tab, root = $("#main"); if (!root) return;
@@ -715,10 +718,9 @@ function render() {
     <img src="${LOGO}" alt="minebeat">
     <nav>${MENU_ROWS.map((row) => `<div class="nav-row">${tabs.filter(([k]) => row.includes(k) && can(k)).sort((a, b) => row.indexOf(a[0]) - row.indexOf(b[0])).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}${k === "taches" && dueTasks().length ? ` <span class="badge">${dueTasks().length}</span>` : ""}${k === "renouv" && dueRenewals().length ? ` <span class="badge">${dueRenewals().length}</span>` : ""}${k === "veilles" && openWatches().length ? ` <span class="badge ok">${openWatches().length}</span>` : ""}</button>`).join("")}</div>`).join("")}</nav>
     <span class="sp"></span>
-    <button class="btn ghost small" id="me-btn" title="Mon compte">${esc(S.data?.me?.name || S.data?.me?.email || "Mon compte")}</button>
+    <button class="btn ghost small" id="me-btn" title="Mon compte">${S.data?.me?.id ? avatar(S.data.me.id, "mid") : ""}${esc(S.data?.me?.name || S.data?.me?.email || "Mon compte")}</button>
     <button class="btn ghost small" id="logout">Se déconnecter</button>
   </header>
-  ${dueRenewals().length && ["accueil", "renouv"].includes(S.tab) ? `<div class="paybar"><b>Paiements à prévoir :</b> ${dueRenewals().map((r) => `<span class="payitem">${esc(r.name)} <span class="muted">${renewalWhen(r)}</span><button class="btn small" data-paid="${esc(r.id)}">Clôturer</button></span>`).join("")}</div>` : ""}
   <div id="localbar" class="localbar" style="display:none"></div>
   <main id="main"></main>`;
   document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { S.tab = b.dataset.tab; render(); }));
@@ -828,10 +830,42 @@ function nextNumberModal(cur, done) {
   });
 }
 // ---------- Mon compte ----------
+// Choisir une photo de profil : réduite à 160 px (JPEG) avant l'envoi
+function photoPicker(current, initialsTxt) {
+  return `<div class="photo-pick"><span id="ph-prev">${current ? `<img class="av big" src="${esc(current)}" alt="">` : `<span class="av big">${esc(initialsTxt)}</span>`}</span>
+    <div><input type="file" id="ph-file" accept="image/*" hidden><button class="btn ghost small" type="button" id="ph-choose">${current ? "Changer la photo" : "Ajouter une photo"}</button>
+    <button class="btn ghost small" type="button" id="ph-del" ${current ? "" : "hidden"}>Retirer</button></div></div>`;
+}
+function bindPhoto(initialsTxt) {
+  const st = { value: undefined }; // undefined : pas de changement ; null : retirée ; texte : nouvelle photo
+  $("#ph-choose").addEventListener("click", () => $("#ph-file").click());
+  $("#ph-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+      const n = 160, c = document.createElement("canvas"); c.width = c.height = n;
+      const sz = Math.min(img.width, img.height), ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, n, n);
+      ctx.drawImage(img, (img.width - sz) / 2, (img.height - sz) / 2, sz, sz, 0, 0, n, n);
+      st.value = c.toDataURL("image/jpeg", 0.85);
+      $("#ph-prev").innerHTML = `<img class="av big" src="${st.value}" alt="">`; $("#ph-del").hidden = false;
+    } catch (err) { toast("Cette image ne peut pas être lue"); }
+  });
+  $("#ph-del").addEventListener("click", () => { st.value = null; $("#ph-prev").innerHTML = `<span class="av big">${esc(initialsTxt)}</span>`; $("#ph-del").hidden = true; });
+  return st;
+}
 function accountModal() {
   const me = S.data.me || {};
+  const ini = (me.name || me.email || "?").split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("");
   openModal(`<h2>Mon compte</h2>
     <p class="muted" style="margin-top:0">${esc(me.email || "")} · ${me.role === "superadmin" ? "Superadmin" : "Membre de l'équipe"}</p>
+    <div style="margin-bottom:14px"><label>Photo de profil</label>${photoPicker(me.avatar, ini)}</div>
+    <form id="prf" class="grid" style="margin-bottom:18px">
+      <div class="grid g2"><div><label for="pr-name">Nom</label><input id="pr-name" value="${esc(me.name || "")}"></div>
+        <div><label for="pr-email">Adresse e-mail (pour te connecter)</label><input id="pr-email" type="email" required value="${esc(me.email || "")}"></div></div>
+      <div id="pr-pw-wrap" hidden><label for="pr-pw">Mot de passe actuel (pour changer l'adresse)</label><input id="pr-pw" type="password" autocomplete="current-password"></div>
+      <div><button class="btn" type="submit">Enregistrer le nom et l'adresse</button></div></form>
+    <h3 style="margin:0 0 8px">Mot de passe</h3>
     <form id="acf" class="grid">
       <div><label for="ac-old">Mot de passe actuel</label><input id="ac-old" type="password" autocomplete="current-password" required></div>
       <div><label for="ac-new">Nouveau mot de passe (10 caractères minimum)</label><input id="ac-new" type="password" autocomplete="new-password" minlength="10" required></div>
@@ -839,6 +873,16 @@ function accountModal() {
       <p class="muted" style="margin:0">Tes autres appareils connectés seront déconnectés.</p>
       <div class="row-actions" style="margin:0"><button class="btn" type="submit">Changer le mot de passe</button><button class="btn ghost" type="button" data-close>Fermer</button></div></form>`);
   addEyes($("#acf"));
+  const ph = bindPhoto(ini);
+  const savePhoto = async () => { if (ph.value === undefined) return; const v = ph.value; ph.value = undefined; try { await api("me.avatar", { avatar: v }); await refresh(); render(); toast(v ? "Photo enregistrée" : "Photo retirée"); } catch (err) { toast(err.message); } };
+  addEyes($("#prf"));
+  $("#pr-email").addEventListener("input", () => { $("#pr-pw-wrap").hidden = $("#pr-email").value.trim().toLowerCase() === (me.email || ""); });
+  $("#prf").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { await api("me.profile", { name: $("#pr-name").value, email: $("#pr-email").value, password: $("#pr-pw").value }); await refresh(); render(); closeModal(); toast("Profil enregistré"); } catch (err) { toast(err.message); }
+  });
+  $("#ph-file").addEventListener("change", () => setTimeout(savePhoto, 300));
+  $("#ph-del").addEventListener("click", () => setTimeout(savePhoto, 0));
   $("#acf").addEventListener("submit", async (e) => {
     e.preventDefault();
     if ($("#ac-new").value !== $("#ac-new2").value) return toast("Les deux nouveaux mots de passe ne sont pas identiques");
@@ -865,7 +909,7 @@ async function viewTeam() {
     <button class="btn" id="new-member">+ Ajouter un membre</button></div>
   <table class="list"><thead><tr><th>Membre</th><th>Statut</th><th class="hide-sm">Accès</th><th class="hide-sm">Dernière connexion</th><th></th></tr></thead><tbody>
   ${r.users.map((u) => `<tr>
-    <td><b>${esc(u.name || u.email)}</b>${u.name ? `<div class="muted" style="font-size:12.5px">${esc(u.email)}</div>` : ""}</td>
+    <td><div class="flex" style="gap:10px;align-items:center">${u.avatar ? `<img class="av mid" src="${esc(u.avatar)}" alt="">` : `<span class="av mid">${esc((u.name || u.email).split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join(""))}</span>`}<div><b>${esc(u.name || u.email)}</b>${u.name ? `<div class="muted" style="font-size:12.5px">${esc(u.email)}</div>` : ""}</div></div></td>
     <td>${u.role === "superadmin" ? `<span class="tag emise">Superadmin</span>` : `<span class="tag ${ST[u.status][1]}">${ST[u.status][0]}</span>`}</td>
     <td class="hide-sm">${u.role === "superadmin" ? `<span class="muted">Tout</span>` : permSummary(u.permissions)}</td>
     <td class="hide-sm">${u.last_login_at ? fmtDT(u.last_login_at) : `<span class="muted">Jamais</span>`}</td>
@@ -908,14 +952,16 @@ function memberModal(u) {
     <form id="mf" class="grid">
       <div class="grid g2"><div><label for="m-email">Adresse e-mail</label><input id="m-email" type="email" required value="${esc(u?.email || "")}"></div>
         <div><label for="m-name">Nom (facultatif)</label><input id="m-name" value="${esc(u?.name || "")}"></div></div>
+      <div><label>Photo de profil</label>${photoPicker(u?.avatar, ((u?.name || u?.email || "?").split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("")))}<p class="muted" style="margin:6px 0 0;font-size:13px">Le membre peut aussi la changer lui-même depuis « Mon compte ».</p></div>
       ${sup ? `<p class="muted" style="margin:0">Superadmin : accès à tout, y compris Team.</p>` : `
       <div><label>Pages et droits</label>
       <table class="perm-table"><thead><tr><th>Page</th>${OPS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
-      ${TEAM_TABS.map((t) => `<tr data-ptab="${t}"><td>${esc(TAB_LABELS[t])}</td>${OPS.map(([o]) => `<td><input type="checkbox" data-op="${o}" aria-label="${esc(TAB_LABELS[t])} : ${o}" ${p[t]?.[o] ? "checked" : ""}></td>`).join("")}</tr>`).join("")}
+      ${TEAM_TABS.map((t) => `<tr data-ptab="${t}"><td>${t === "reglages" ? "Réglages (société, comptes bancaires)" : esc(TAB_LABELS[t])}</td>${OPS.map(([o]) => `<td><input type="checkbox" data-op="${o}" aria-label="${esc(TAB_LABELS[t])} : ${o}" ${p[t]?.[o] ? "checked" : ""}></td>`).join("")}</tr>`).join("")}
       </tbody></table>
       <div class="perm-quick"><button class="btn ghost small" type="button" id="pq-read">Tout en consultation</button><button class="btn ghost small" type="button" id="pq-all">Tout autoriser</button><button class="btn ghost small" type="button" id="pq-none">Tout décocher</button></div>
       <p class="muted" style="margin:6px 0 0;font-size:13px">« Consulter uniquement » : il voit la page sans rien changer. Créer, Modifier ou Supprimer donnent aussi le droit de voir la page.</p></div>`}
       <div class="row-actions" style="margin:0"><button class="btn" type="submit">${isNew ? "Ajouter et créer le lien" : "Enregistrer"}</button><button class="btn ghost" type="button" data-close>Annuler</button></div></form>`);
+  const ph = bindPhoto((u?.name || u?.email || "?").slice(0, 2).toUpperCase());
   // Cases : « Consulter uniquement » grise les autres, et inversement
   const sync = (tr) => {
     const read = tr.querySelector('[data-op="read"]'), others = [...tr.querySelectorAll('[data-op]:not([data-op="read"])')];
@@ -937,7 +983,7 @@ function memberModal(u) {
       if (Object.keys(o).length) permissions[tr.dataset.ptab] = o;
     });
     try {
-      const r = await api("team.save", { member: { id: u?.id, email: $("#m-email").value, name: $("#m-name").value, permissions } });
+      const r = await api("team.save", { member: { id: u?.id, email: $("#m-email").value, name: $("#m-name").value, permissions, ...(ph.value !== undefined ? { avatar: ph.value } : {}) } });
       if (r.invite) { showInvite($("#m-email").value.trim().toLowerCase(), r.invite); viewTeam(); }
       else { closeModal(); toast("Membre enregistré"); viewTeam(); }
     } catch (err) { toast(err.message); }
@@ -1409,22 +1455,28 @@ const team = () => (S.data?.team || []);
 const meId = () => S.data?.me?.id;
 const personName = (id) => { if (id === meId()) return "Moi"; const u = team().find((x) => x.id === id); return u ? (u.name || u.email.split("@")[0]) : "Ancien membre"; };
 const initials = (id) => { const n = id === meId() ? (S.data.me.name || S.data.me.email) : personName(id); return n.split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join(""); };
-const isMine = (x) => x.owner_id === meId() || (x.assignees || []).includes(meId());
-// Le superadmin choisit « Mes… » ou « Toute l'équipe » ; un membre ne reçoit de toute façon que les siennes
-S.scope = S.scope || "mine";
-const hasTeam = () => isSuper() && team().filter((u) => u.active).length > 1;
-const scoped = (list) => hasTeam() && S.scope === "all" ? list : isSuper() ? list.filter(isMine) : list;
+// Photo de profil (ou initiales s'il n'y en a pas)
+const avatarOf = (id) => id === meId() ? (S.data.me.avatar || team().find((u) => u.id === id)?.avatar) : team().find((u) => u.id === id)?.avatar;
+const avatar = (id, cls = "", lead = false) => { const a = avatarOf(id); const c = `av ${cls} ${lead ? "lead" : ""}`; return a ? `<img class="${c}" src="${esc(a)}" alt="">` : `<span class="${c}">${esc(initials(id))}</span>`; };
+// Trois vues : toutes, celles dont je suis responsable, celles que j'ai confiées à d'autres
+S.scope = S.scope || "all";
+const isAssigned = (x) => (x.assignees || []).includes(meId());
+const isDelegated = (x) => x.owner_id === meId() && (x.assignees || []).some((i) => i !== meId());
+const hasTeam = () => team().filter((u) => u.active).length > 1;
+const scoped = (list) => !hasTeam() || S.scope === "all" ? list : S.scope === "mine" ? list.filter(isAssigned) : list.filter(isDelegated);
 const scopedTasks = () => scoped(S.data?.tasks || []);
 const scopedRenewals = () => scoped(S.data?.renewals || []);
-function scopeSwitch(label) {
-  return hasTeam() ? `<div class="scope" role="group" aria-label="Affichage"><button type="button" data-scope="mine" class="${S.scope === "mine" ? "on" : ""}">${label}</button><button type="button" data-scope="all" class="${S.scope === "all" ? "on" : ""}">Toute l'équipe</button></div>` : "";
+function scopeSwitch(labels) {
+  return hasTeam() ? `<div class="scope" role="group" aria-label="Affichage">${[["all", labels[0]], ["mine", labels[1]], ["team", labels[2]]].map(([k, l]) => `<button type="button" data-scope="${k}" class="${S.scope === k ? "on" : ""}">${l}</button>`).join("")}</div>` : "";
 }
 function bindScope() { document.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => { S.scope = b.dataset.scope; render(); })); }
+// « Créée par … · Responsable(s) : … » (le premier responsable en tête, entouré)
 function respChips(x) {
   const list = x.assignees || []; if (!list.length) return "";
   const lead = x.lead_assignee;
   const ordered = lead ? [lead, ...list.filter((i) => i !== lead)] : list;
-  return `<span class="resp" title="Responsable${list.length > 1 ? "s" : ""} : ${esc(ordered.map((i) => personName(i) + (i === lead ? " (premier)" : "")).join(", "))}">${ordered.slice(0, 4).map((i) => `<span class="av ${i === lead ? "lead" : ""}">${esc(initials(i))}</span>`).join("")}${list.length > 4 ? `<span class="muted">+${list.length - 4}</span>` : ""}</span>`;
+  const owner = x.owner_id ? `<span>Créé par</span><span class="who">${avatar(x.owner_id)}<span>${esc(personName(x.owner_id))}</span></span><span class="sep">·</span>` : "";
+  return `<span class="who">${owner}<span>Responsable${list.length > 1 ? "s" : ""}</span>${ordered.map((i) => `<span class="who" title="${esc(personName(i))}${i === lead ? " (premier responsable)" : ""}">${avatar(i, "", i === lead)}<span>${esc(personName(i))}${i === lead ? " (1er)" : ""}</span></span>`).join(`<span class="sep" style="margin-left:-3px">,</span>`)}</span>`;
 }
 // Bloc du formulaire : qui est responsable (+ premier responsable s'il y en a au moins 2)
 function peopleBox(x, what) {
@@ -1433,7 +1485,7 @@ function peopleBox(x, what) {
   if (active.length <= 1) return "";
   const owner = x.id ? `<p class="muted" style="margin:6px 0 0;font-size:13px">Créé${what === "paiement" ? "" : "e"} par ${esc(personName(x.owner_id))}.</p>` : `<p class="muted" style="margin:6px 0 0;font-size:13px">Si tu ne choisis personne, c'est toi le responsable. Seuls toi et les responsables verront ce${what === "paiement" ? " paiement" : "tte tâche"}.</p>`;
   return `<div class="people-box"><label>Responsable(s)</label>
-    <div class="people" id="pp">${active.map((u) => `<label class="person ${chosen.includes(u.id) ? "on" : ""}"><input type="checkbox" value="${esc(u.id)}" ${chosen.includes(u.id) ? "checked" : ""}><span class="av">${esc(initials(u.id))}</span>${esc(personName(u.id))}</label>`).join("")}</div>
+    <div class="people" id="pp">${active.map((u) => `<label class="person ${chosen.includes(u.id) ? "on" : ""}"><input type="checkbox" value="${esc(u.id)}" ${chosen.includes(u.id) ? "checked" : ""}>${avatar(u.id)}${esc(personName(u.id))}</label>`).join("")}</div>
     <div id="pp-lead-wrap" style="margin-top:8px" hidden><label for="pp-lead">Premier responsable</label><select id="pp-lead"></select></div>
     ${owner}</div>`;
 }
@@ -1465,7 +1517,7 @@ function taskRow(t) {
     <input type="checkbox" class="t-check" data-id="${esc(t.id)}" ${t.status === "fait" ? "checked" : ""} aria-label="Marquer comme faite" ${t.status === "annule" ? "disabled" : ""}>
     <div class="task-body" tabindex="0">
       <div class="task-title">${esc(t.title)} <span class="muted" style="font-weight:400">${esc(t.number)}</span>${t.recurrence ? ` <span class="recur-tag" title="Tâche récurrente">↻ ${esc(recurLabel(t))}</span>` : ""}</div>
-      <div class="muted task-meta">${t.due_date ? `<span class="${late ? "late" : daysUntil(t.due_date) <= 3 && isOpenTask(t) ? "soon" : ""}">Échéance ${MBInvoice.fmtDate(t.due_date)}${isOpenTask(t) ? " · " + inDays(t.due_date) : ""}</span>` : ""}${remind ? `<span>${esc(remind)}</span>` : ""}${t.project ? `<span><b>${esc(t.project)}</b></span>` : ""}${topic ? `<span>Consultation ${esc(topic.number)}</span>` : ""}${t.status === "en_cours" ? `<span class="tag emise">En cours</span>` : ""}${t.status === "annule" ? `<span>Annulée</span>` : ""}${t.priority === "haute" ? `<span class="tag q-refuse">Priorité haute</span>` : ""}${team().length > 1 ? respChips(t) : ""}</div>
+      <div class="muted task-meta">${t.due_date ? `<span class="${late ? "late" : daysUntil(t.due_date) <= 3 && isOpenTask(t) ? "soon" : ""}">Échéance ${MBInvoice.fmtDate(t.due_date)}${isOpenTask(t) ? " · " + inDays(t.due_date) : ""}</span>` : ""}${remind ? `<span>${esc(remind)}</span>` : ""}${t.project ? `<span><b>${esc(t.project)}</b></span>` : ""}${topic ? `<span>Consultation ${esc(topic.number)}</span>` : ""}${t.status === "en_cours" ? `<span class="tag emise">En cours</span>` : ""}${t.status === "annule" ? `<span>Annulée</span>` : ""}${t.priority === "haute" ? `<span class="tag q-refuse">Priorité haute</span>` : ""}</div>${hasTeam() ? `<div class="muted task-meta" style="margin-top:4px">${respChips(t)}</div>` : ""}
     </div></div>`;
 }
 function viewTasks() {
@@ -1478,7 +1530,7 @@ function viewTasks() {
   ];
   const done = all.filter((t) => !isOpenTask(t)).sort((a, b) => (b.done_at || b.updated_at || "").localeCompare(a.done_at || a.updated_at || ""));
   $("#main").innerHTML = `
-  <div class="pagehead"><div><h1>Tâches</h1><div class="sub">${open.length} à faire</div></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch("Mes tâches")}<button class="btn" id="new-k">+ Nouvelle tâche</button></div></div>
+  <div class="pagehead"><div><h1>Tâches</h1><div class="sub">${open.length} à faire</div></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch(["Toutes les tâches", "Mes tâches", "Tâches de l'équipe"])}<button class="btn" id="new-k">+ Nouvelle tâche</button></div></div>
   <p class="muted" style="margin-top:-6px">Dans n'importe quelle conversation avec Claude, dis « ajoute une tâche… » ou « rappelle-moi de… » et elle arrive ici. Tant qu'une tâche datée n'est pas cochée, tu reçois des rappels sur ton téléphone : 1 par jour, 2 à J-3, 3 à J-2, 4 par jour à partir de la veille.</p>
   <form id="quick" class="filters flex quick"><input id="quick-t" placeholder="Ajout rapide : écris une tâche et appuie sur Entrée" style="max-width:none;flex:1"><input id="quick-d" type="date" style="flex:0 0 170px" aria-label="Échéance"><button class="btn ghost" type="submit">Ajouter</button></form>
   ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2><div class="tasks">${list.map(taskRow).join("")}</div>` : "").join("")}
@@ -1556,11 +1608,11 @@ function urgentItems(horizon) {
     if (!date) continue;
     const started = t.remind_at ? new Date(t.remind_at) <= new Date() : false;
     const d = daysUntil(date);
-    if (d <= horizon || started) out.push({ kind: "task", id: t.id, d, date, title: t.title, num: t.number, sub: [t.project, t.priority === "haute" ? "Priorité haute" : ""].filter(Boolean).join(" · "), high: t.priority === "haute" });
+    if (d <= horizon || started) out.push({ kind: "task", id: t.id, d, date, title: t.title, num: t.number, sub: [t.project, t.priority === "haute" ? "Priorité haute" : ""].filter(Boolean).join(" · "), high: t.priority === "haute", item: t });
   }
   for (const r of scopedRenewals().filter((r) => r.active)) {
     const d = daysUntil(r.renewal_date);
-    if (d <= Math.max(horizon, r.remind_days)) out.push({ kind: "pay", id: r.id, d, date: r.renewal_date, title: r.name, num: r.number, sub: [RKIND[r.kind], r.provider].filter(Boolean).join(" · ") });
+    if (d <= Math.max(horizon, r.remind_days)) out.push({ kind: "pay", id: r.id, d, date: r.renewal_date, title: r.name, num: r.number, sub: [RKIND[r.kind], r.provider].filter(Boolean).join(" · "), item: r });
   }
   for (const w of (S.data.watches || []).filter((w) => w.active && (w.status === "ouvert" || (w.deadline && daysUntil(w.deadline) <= horizon && w.status !== "postule" && w.status !== "clos")))) {
     const date = w.deadline || todayISO();
@@ -1581,13 +1633,13 @@ function viewDashboard() {
   const pill = (d) => `<span class="pill ${d < 0 ? "p-late" : d === 0 ? "p-today" : d <= 3 ? "p-soon" : d <= 7 ? "p-week" : "p-later"}">${d < 0 ? `+${-d} j` : d === 0 ? "Auj." : `J-${d}`}</span>`;
   const row = (i) => `<div class="urg" data-kind="${i.kind}" data-id="${esc(i.id)}">
       ${pill(i.d)}
-      <div class="urg-body" tabindex="0"><div class="urg-title">${esc(i.title)}</div><div class="muted urg-sub"><span class="k k-${i.kind}">${label[i.kind]}</span>${i.sub ? esc(i.sub) + " · " : ""}${inDays(i.date)} (${MBInvoice.fmtDate(i.date)})</div></div>
+      <div class="urg-body" tabindex="0"><div class="urg-title">${esc(i.title)}</div><div class="muted urg-sub"><span class="k k-${i.kind}">${label[i.kind]}</span>${i.sub ? esc(i.sub) + " · " : ""}${inDays(i.date)} (${MBInvoice.fmtDate(i.date)})</div>${i.item && hasTeam() ? `<div class="muted urg-sub" style="margin-top:4px">${respChips(i.item)}</div>` : ""}</div>
       ${i.kind === "task" && can("taches", "edit") ? `<button class="btn small" data-done="${esc(i.id)}">Fait</button>` : i.kind === "pay" && can("renouv", "edit") ? `<button class="btn small" data-paid="${esc(i.id)}">Clôturer</button>` : i.kind === "task" || i.kind === "pay" ? "" : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
     </div>`;
   const block = (title, list, cls) => list.length ? `<section class="dash-sec ${cls}"><h2>${title} <span class="muted">${list.length}</span></h2>${list.map(row).join("")}</section>` : "";
   const d = new Date(); const dateTxt = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   $("#main").innerHTML = `
-  <div class="dash-head"><div><h1 style="margin:0">Urgences</h1><div class="muted" style="text-transform:capitalize">${dateTxt}</div></div>${scopeSwitch("Mes urgences")}</div>
+  <div class="dash-head"><div><h1 style="margin:0">Urgences</h1><div class="muted" style="text-transform:capitalize">${dateTxt}</div></div>${scopeSwitch(["Tout", "Mes urgences", "De l'équipe"])}</div>
   <div class="kpis">
     <div class="kpi ${late.length ? "k-red" : ""}"><b>${late.length}</b><span>En retard</span></div>
     <div class="kpi ${today.length ? "k-orange" : ""}"><b>${today.length}</b><span>Aujourd'hui</span></div>
@@ -1731,12 +1783,12 @@ function viewRenewals() {
   const groups = [["À prévoir maintenant", all.filter((r) => r.active && daysUntil(r.renewal_date) <= r.remind_days)], ["Plus tard", all.filter((r) => r.active && daysUntil(r.renewal_date) > r.remind_days)], ["En pause", all.filter((r) => !r.active)]];
   const per = (m) => m === 1 ? "chaque mois" : m === 12 ? "chaque année" : `tous les ${m} mois`;
   $("#main").innerHTML = `
-  <div class="pagehead"><div><h1>Paiements récurrents</h1></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch("Mes paiements")}<button class="btn" id="new-r">+ Ajouter</button></div></div>
+  <div class="pagehead"><div><h1>Paiements récurrents</h1></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch(["Tous les paiements", "Mes paiements", "Paiements de l'équipe"])}<button class="btn" id="new-r">+ Ajouter</button></div></div>
   <p class="muted" style="margin-top:-6px;max-width:820px">Noms de domaine, serveurs, abonnements, factures récurrentes. Dès que l'échéance approche, le rappel s'affiche en haut de l'application et tu reçois des notifications sur ton téléphone : 1 par jour, puis jusqu'à 4 par jour à partir de la veille. Ça continue tant que tu n'as pas cliqué « Clôturer » ; la date passe alors à l'échéance suivante.</p>
   ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2>
     <table class="list"><thead><tr><th>Quoi</th><th class="hide-sm">Type</th><th>Échéance</th><th class="hide-sm">Rappel</th><th class="num hide-sm">Montant</th><th></th></tr></thead><tbody>
     ${list.map((r) => { const d = daysUntil(r.renewal_date); return `<tr class="click" data-id="${esc(r.id)}">
-      <td><b>${esc(r.name)}</b> ${team().length > 1 ? respChips(r) : ""}<div class="muted" style="font-size:12.5px">${esc(r.provider || "")}${r.project ? " · " + esc(r.project) : ""} · ${per(r.period_months)}${r.auto_renew ? " · auto" : ""}</div></td>
+      <td><b>${esc(r.name)}</b><div class="muted" style="font-size:12.5px">${esc(r.provider || "")}${r.project ? " · " + esc(r.project) : ""} · ${per(r.period_months)}${r.auto_renew ? " · auto" : ""}</div>${hasTeam() ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${respChips(r)}</div>` : ""}</td>
       <td class="hide-sm">${RKIND[r.kind] || esc(r.kind)}</td>
       <td style="white-space:nowrap"><span class="${d < 0 ? "late" : d <= r.remind_days ? "soon" : ""}">${MBInvoice.fmtDate(r.renewal_date)}</span><div class="${d < 0 ? "late" : d <= r.remind_days ? "soon" : "muted"}" style="font-size:13px">${inDays(r.renewal_date)}</div></td>
       <td class="hide-sm">${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</td>
@@ -1973,8 +2025,15 @@ async function viewJournal() {
 }
 
 // ---------- Réglages ----------
+function bindPw() {
+  $("#pwf").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if ($("#np").value !== $("#np2").value) return toast("Les deux nouveaux mots de passe ne sont pas identiques");
+    try { const r = await api("password.change", { old_password: $("#op").value, password: $("#np").value }); setToken(r.token); toast("Mot de passe changé"); $("#op").value = $("#np").value = $("#np2").value = ""; } catch (err) { toast(err.message); }
+  });
+}
 function viewSettings() {
-  const co = company();
+  const co = company(), edit = hasPerm("reglages", "edit");
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Réglages</h1></div></div>
   <div class="grid g2" style="align-items:start">
@@ -2002,16 +2061,12 @@ function viewSettings() {
       <button class="btn" type="submit">Changer le mot de passe</button>
       <p class="muted" style="margin:0">Les autres appareils connectés seront déconnectés.</p></form></div>
   </div>`;
+  if (!edit) { $("#cof button[type=submit]").remove(); $("#cof").querySelectorAll("input").forEach((i) => i.disabled = true); document.querySelectorAll("[data-bank]").forEach((b) => b.remove()); }
   $("#cof").addEventListener("submit", async (e) => {
     e.preventDefault();
     try { await api("company.save", { company: { name: $("#co-name").value, tax_id: $("#co-mf").value, address_lines: [$("#co-a1").value, $("#co-a2").value] } }); await refresh(); toast("Société enregistrée"); } catch (err) { toast(err.message); }
   });
-  addEyes($("#pwf"));
-  $("#pwf").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if ($("#np").value !== $("#np2").value) return toast("Les deux nouveaux mots de passe ne sont pas identiques");
-    try { const r = await api("password.change", { old_password: $("#op").value, password: $("#np").value }); setToken(r.token); toast("Mot de passe changé"); $("#op").value = $("#np").value = $("#np2").value = ""; } catch (err) { toast(err.message); }
-  });
+  addEyes($("#pwf")); bindPw();
   const bankModal = (b) => {
     b = b || { id: "", label: "", bank: "", holder: "STE MINEBEAT", rib: "", iban: "", bic: "", is_default: false, active: true };
     openModal(`<h2>${b.id ? esc(bankTitle(b)) : "Nouveau compte"}</h2><form id="bf" class="grid">
