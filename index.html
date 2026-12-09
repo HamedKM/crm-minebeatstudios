@@ -1870,7 +1870,8 @@ function viewSources() {
     <td class="num">${S.data.clients.filter((c) => c.source_id === s.id).length}</td>
     <td><button class="btn ghost small" data-key="${esc(s.id)}">${s.has_key ? "Remplacer la clé" : "Créer la clé"}</button></td></tr>`).join("")}
   </tbody></table>
-  <div class="card" style="margin-top:18px">
+  <details class="grp-done" style="margin-top:18px"><summary>Infos pour les développeurs</summary>
+  <div class="card" style="margin-top:10px">
     <h2>Comment un projet envoie un achat</h2>
     <p class="muted">À mettre côté serveur du projet (jamais dans le navigateur), juste après la confirmation du paiement.</p>
 <pre class="code">POST ${esc(API)}
@@ -1887,7 +1888,7 @@ content-type: application/json
   "payment": { "mode": "Carte bancaire" }
 }</pre>
     <p class="muted">Si la même commande (order_ref) est envoyée deux fois, aucune facture en double n'est créée. Un client qui revient avec le même e-mail sur le même projet est réutilisé.</p>
-  </div>`;
+  </div></details>`;
   $("#new-s").addEventListener("click", () => {
     openModal(`<h2>Ajouter un projet</h2><form id="sf" class="grid">
       <div><label for="s-name">Nom du projet</label><input id="s-name" required placeholder="Ex. Quiet Sense"></div>
