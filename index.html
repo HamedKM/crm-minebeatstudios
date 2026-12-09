@@ -203,6 +203,9 @@ table.list th{white-space:nowrap}
 .invite-box{display:flex;gap:8px}.invite-box input{flex:1;font-size:13px}
 .ro-tag{background:#fdf3e0;color:var(--warn)}
 #me-btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recur-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}
+.recur-opts{margin-top:10px}.recur-opts select{max-width:240px;display:inline-block}.recur-opts #k-rec-n{width:90px;display:inline-block;margin-left:8px}
+.recur-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--blue);background:#eaf0fa;border-radius:999px;padding:1px 8px}
 .ed-head{position:sticky;top:var(--hh,64px);z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);padding:10px 0 12px;margin:-6px 0 8px;border-bottom:1px solid var(--line)}
 .ed-title{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}.ed-title h1{margin:0;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ed-dirty{font-size:13px;color:var(--warn);background:#fdf3e0;border-radius:999px;padding:4px 10px}
@@ -1409,7 +1412,7 @@ function taskRow(t) {
   return `<div class="task ${t.status === "fait" || t.status === "annule" ? "done" : ""}" data-id="${esc(t.id)}">
     <input type="checkbox" class="t-check" data-id="${esc(t.id)}" ${t.status === "fait" ? "checked" : ""} aria-label="Marquer comme faite" ${t.status === "annule" ? "disabled" : ""}>
     <div class="task-body" tabindex="0">
-      <div class="task-title">${esc(t.title)} <span class="muted" style="font-weight:400">${esc(t.number)}</span></div>
+      <div class="task-title">${esc(t.title)} <span class="muted" style="font-weight:400">${esc(t.number)}</span>${t.recurrence ? ` <span class="recur-tag" title="Tâche récurrente">↻ ${esc(recurLabel(t))}</span>` : ""}</div>
       <div class="muted task-meta">${t.due_date ? `<span class="${late ? "late" : daysUntil(t.due_date) <= 3 && isOpenTask(t) ? "soon" : ""}">Échéance ${MBInvoice.fmtDate(t.due_date)}${isOpenTask(t) ? " · " + inDays(t.due_date) : ""}</span>` : ""}${remind ? `<span>${esc(remind)}</span>` : ""}${t.project ? `<span><b>${esc(t.project)}</b></span>` : ""}${topic ? `<span>Consultation ${esc(topic.number)}</span>` : ""}${t.status === "en_cours" ? `<span class="tag emise">En cours</span>` : ""}${t.status === "annule" ? `<span>Annulée</span>` : ""}${t.priority === "haute" ? `<span class="tag q-refuse">Priorité haute</span>` : ""}</div>
     </div></div>`;
 }
@@ -1435,12 +1438,19 @@ function viewTasks() {
     try { await api("task.save", { task: { title, due_date: $("#quick-d").value || null } }); await refresh(); render(); toast("Tâche ajoutée"); } catch (err) { toast(err.message); }
   });
   document.querySelectorAll(".t-check").forEach((c) => c.addEventListener("change", async () => {
-    try { await api("task.status", { id: c.dataset.id, status: c.checked ? "fait" : "a_faire" }); await refresh(); render(); if (c.checked) toast("Bravo, tâche faite"); } catch (err) { toast(err.message); }
+    try { await api("task.status", { id: c.dataset.id, status: c.checked ? "fait" : "a_faire" }); await refresh(); render(); if (c.checked) toast(recurToast(c.dataset.id) || "Bravo, tâche faite"); } catch (err) { toast(err.message); }
   }));
   document.querySelectorAll(".task-body").forEach((el) => {
     const open = () => taskModal((S.data.tasks || []).find((t) => t.id === el.parentElement.dataset.id));
     el.addEventListener("click", open); el.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
   });
+}
+const RECUR = { jour: "Chaque jour", semaine: "Chaque semaine", mois: "Chaque mois", trimestre: "Chaque trimestre", semestre: "Chaque semestre", annee: "Chaque année", jours: "Tous les … jours" };
+const recurLabel = (t) => !t.recurrence ? "" : t.recurrence === "jours" ? `Tous les ${t.recurrence_days || 1} jours` : RECUR[t.recurrence];
+// Après « Fait » sur une tâche récurrente : annonce la prochaine
+function recurToast(id) {
+  const next = (S.data.tasks || []).find((x) => x.recurrence_parent === id);
+  return next ? `Tâche faite. La prochaine est prévue le ${MBInvoice.fmtDate(next.due_date)}.` : "";
 }
 function taskModal(t) {
   t = t || { title: "", details: "", status: "a_faire", priority: "normale" };
@@ -1455,6 +1465,14 @@ function taskModal(t) {
       <div class="grid g3"><div><label for="k-st">Statut</label><select id="k-st">${Object.entries(KSTATUS).map(([k, l]) => `<option value="${k}" ${k === t.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="k-pr">Priorité</label><select id="k-pr">${Object.entries(TPRIO).map(([k, l]) => `<option value="${k}" ${k === t.priority ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="k-proj">Projet</label><input id="k-proj" list="k-projs" value="${esc(t.project)}"><datalist id="k-projs">${projects.map((p) => `<option value="${esc(p)}">`).join("")}</datalist></div></div>
+      <div class="recur-box">
+        <label class="toggle"><input type="checkbox" id="k-rec-on" ${t.recurrence ? "checked" : ""}><span></span>C'est une tâche récurrente</label>
+        <div class="recur-opts" id="k-rec-opts" ${t.recurrence ? "" : "hidden"}>
+          <select id="k-rec" aria-label="Fréquence">${Object.entries(RECUR).map(([k, l]) => `<option value="${k}" ${k === (t.recurrence || "mois") ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <span id="k-rec-n-wrap" ${t.recurrence === "jours" ? "" : "hidden"}><input id="k-rec-n" type="number" min="1" max="3650" step="1" value="${esc(t.recurrence_days || 10)}" aria-label="Nombre de jours"> jours</span>
+          <p class="muted" style="margin:6px 0 0;font-size:13px">Quand tu la coches « Fait », la suivante est créée toute seule avec la nouvelle échéance (et le rappel décalé d'autant). Sans échéance, on part d'aujourd'hui.</p>
+        </div>
+      </div>
       <div><label for="k-topic">Consultation liée</label><select id="k-topic"><option value="">Aucune</option>${topics.map((x) => `<option value="${esc(x.id)}" ${x.id === t.topic_id ? "selected" : ""}>${esc(x.number)} · ${esc(x.title)}</option>`).join("")}</select></div>
       ${t.origin ? `<p class="muted" style="margin:0">Origine : ${esc(t.origin)}</p>` : ""}
       <div class="row-actions" style="margin:0"><button class="btn" type="submit">Enregistrer</button>${t.id ? `<button class="btn danger" type="button" id="k-del">Supprimer</button>` : ""}<button class="btn ghost" type="button" data-close>Fermer</button></div>
@@ -1464,9 +1482,12 @@ function taskModal(t) {
     const rem = $("#k-rem").value;
     const task = { id: t.id, title: $("#k-title").value, details: $("#k-det").value, due_date: $("#k-due").value || null,
       remind_at: rem ? new Date(rem).toISOString() : null, status: $("#k-st").value, priority: $("#k-pr").value,
-      project: $("#k-proj").value.trim(), topic_id: $("#k-topic").value || null, origin: t.origin };
+      project: $("#k-proj").value.trim(), topic_id: $("#k-topic").value || null, origin: t.origin,
+      recurrence: $("#k-rec-on").checked ? $("#k-rec").value : null, recurrence_days: $("#k-rec").value === "jours" ? Number($("#k-rec-n").value) : null };
     try { await api("task.save", { task }); await refresh(); closeModal(); render(); toast("Tâche enregistrée"); } catch (err) { toast(err.message); }
   });
+  $("#k-rec-on").addEventListener("change", (e) => { $("#k-rec-opts").hidden = !e.target.checked; });
+  $("#k-rec").addEventListener("change", (e) => { $("#k-rec-n-wrap").hidden = e.target.value !== "jours"; });
   $("#k-del")?.addEventListener("click", async () => {
     try { await api("task.delete", { id: t.id }); await refresh(); closeModal(); render(); toast("Tâche supprimée"); } catch (err) { toast(err.message); }
   });
@@ -1525,7 +1546,7 @@ function viewDashboard() {
   ${block("Cette semaine", week, "")}
   ${block("Dans les 30 jours", later, "s-later")}`;
   document.querySelectorAll("[data-done]").forEach((b) => b.addEventListener("click", async () => {
-    try { await api("task.status", { id: b.dataset.done, status: "fait" }); await refresh(); render(); toast("Tâche faite"); } catch (e) { toast(e.message); }
+    try { await api("task.status", { id: b.dataset.done, status: "fait" }); await refresh(); render(); toast(recurToast(b.dataset.done) || "Tâche faite"); } catch (e) { toast(e.message); }
   }));
   document.querySelectorAll("#main [data-paid]").forEach((b) => b.addEventListener("click", () => markRenewed(b.dataset.paid)));
   document.querySelectorAll(".urg-body, [data-open]").forEach((el) => {
