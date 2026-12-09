@@ -1611,10 +1611,15 @@ function taskRow(t) {
 function viewTasks() {
   const all = scopedTasks(), today = isoToday();
   const open = all.filter(isOpenTask);
+  // Classement strictement par date (échéance, sinon date du rappel), du plus proche au plus lointain
+  const key = (t) => t.due_date || (t.remind_at ? toLocalInput(t.remind_at).slice(0, 10) : "");
+  const dated = open.filter(key).sort((a, b) => key(a).localeCompare(key(b)) || (b.priority === "haute") - (a.priority === "haute"));
   const groups = [
-    ["À traiter maintenant", dueTasks()],
-    ["À venir", open.filter((t) => !dueTasks().includes(t) && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date))],
-    ["Sans date", open.filter((t) => !dueTasks().includes(t) && !t.due_date)],
+    ["En retard", dated.filter((t) => key(t) < today)],
+    ["Aujourd'hui", dated.filter((t) => key(t) === today)],
+    ["Dans les 7 jours", dated.filter((t) => key(t) > today && daysUntil(key(t)) <= 7)],
+    ["Plus tard", dated.filter((t) => daysUntil(key(t)) > 7)],
+    ["Sans date", open.filter((t) => !key(t))],
   ];
   const done = all.filter((t) => !isOpenTask(t)).sort((a, b) => (b.done_at || b.updated_at || "").localeCompare(a.done_at || a.updated_at || ""));
   $("#main").innerHTML = `
@@ -1865,7 +1870,9 @@ async function markRenewed(id) {
 }
 function viewRenewals() {
   const all = scopedRenewals().slice().sort((a, b) => a.renewal_date.localeCompare(b.renewal_date));
-  const groups = [["À prévoir maintenant", all.filter((r) => r.active && daysUntil(r.renewal_date) <= r.remind_days)], ["Plus tard", all.filter((r) => r.active && daysUntil(r.renewal_date) > r.remind_days)], ["En pause", all.filter((r) => !r.active)]];
+  // Classement strictement par date d'échéance
+  const act = all.filter((r) => r.active), dd = (r) => daysUntil(r.renewal_date);
+  const groups = [["En retard", act.filter((r) => dd(r) < 0)], ["Aujourd'hui", act.filter((r) => dd(r) === 0)], ["Dans les 30 jours", act.filter((r) => dd(r) > 0 && dd(r) <= 30)], ["Plus tard", act.filter((r) => dd(r) > 30)], ["En pause", all.filter((r) => !r.active)]];
   const per = (m) => m === 1 ? "chaque mois" : m === 12 ? "chaque année" : `tous les ${m} mois`;
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Paiements récurrents</h1></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch(["Tous les paiements", "Mes paiements", "Paiements de l'équipe"])}<button class="btn" id="new-r">+ Ajouter</button></div></div>
