@@ -150,7 +150,7 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .tk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;font-size:12px;line-height:1;padding:4px 9px;border-radius:999px;background:#eef1f6;color:#4b5565;font-weight:500}
 .chip-hi{background:#fdecea;color:var(--bad)}.chip.st-a_faire{background:#eef1f6;color:#4b5565}.chip.st-en_cours{background:#eaf0fa;color:var(--blue)}.chip.st-attente_confirmation{background:#fff4e0;color:#b7791f}.chip.st-fait{background:#e3f4ea;color:var(--ok)}.chip.st-annule{background:#f1f1f1;color:#888}.chip-blue{background:#eaf0fa;color:var(--blue)}
-.tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}.tk-people{font-size:12.5px;color:var(--mut);margin-left:auto}
+.tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}.tk-chips{align-items:center}.tk-people{font-size:12.5px;color:var(--mut);margin-left:6px;display:inline-flex}
 .tk-side{flex:0 0 auto;text-align:right;min-width:120px}
 .tk-date b{display:block;font-size:14px;font-weight:600;color:var(--ink)}.tk-date span{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
 .tk-date.late b,.tk-date.late span{color:var(--bad)}.tk-date.soon span{color:#b7791f;font-weight:600}
@@ -1633,8 +1633,8 @@ function taskRow(t) {
     ${open ? dayPill(t.due_date || (t.remind_at ? toLocalInput(t.remind_at).slice(0, 10) : "")) : `<span class="pill p-later">${t.status === "fait" ? "Faite" : "Annulée"}</span>`}
     <div class="task-body" tabindex="0">
       <div class="tk-main">
-        <div class="tk-head"><div class="task-title"><span class="tk-num">${esc(t.number)}</span>${esc(t.title)}</div>${hasTeam() ? `<div class="tk-people">${respChips(t)}</div>` : ""}</div>
-        ${chips ? `<div class="tk-chips">${chips}</div>` : ""}
+        <div class="task-title"><span class="tk-num">${esc(t.number)}</span>${esc(t.title)}</div>
+        <div class="tk-chips">${chips}${hasTeam() ? `<span class="tk-people">${respChips(t)}</span>` : ""}</div>
       </div>
       ${open ? sideDate(t.due_date, rem) : t.due_date ? `<div class="tk-side"><div class="tk-date"><b>${MBInvoice.fmtDate(t.due_date)}</b></div></div>` : ""}
     </div></div>`;
@@ -1751,8 +1751,8 @@ function viewDashboard() {
   const label = { task: "Tâche", pay: "Paiement", watch: "Candidature", doc: "Info" };
   const row = (i) => `<div class="urg" data-kind="${i.kind}" data-id="${esc(i.id)}">
       ${dayPill(i.date)}
-      <div class="urg-body task-body" tabindex="0"><div class="tk-main"><div class="tk-head"><div class="task-title">${i.num ? `<span class="tk-num">${esc(i.num)}</span>` : ""}${esc(i.title)}</div>${i.item && hasTeam() ? `<div class="tk-people">${respChips(i.item)}</div>` : ""}</div>
-        <div class="tk-chips"><span class="chip k-${i.kind}">${label[i.kind]}</span>${i.st ? `<span class="chip st-${esc(i.st)}">${esc(KSTATUS[i.st] || i.st)}</span>` : i.kind === "pay" && i.item ? payChip(i.item) : ""}${(i.sub || "").split(" · ").filter(Boolean).map((x) => `<span class="chip ${x === "Priorité haute" ? "chip-hi" : ""}">${esc(x)}</span>`).join("")}</div>
+      <div class="urg-body task-body" tabindex="0"><div class="tk-main"><div class="task-title">${i.num ? `<span class="tk-num">${esc(i.num)}</span>` : ""}${esc(i.title)}</div>
+        <div class="tk-chips"><span class="chip k-${i.kind}">${label[i.kind]}</span>${i.st ? `<span class="chip st-${esc(i.st)}">${esc(KSTATUS[i.st] || i.st)}</span>` : i.kind === "pay" && i.item ? payChip(i.item) : ""}${(i.sub || "").split(" · ").filter(Boolean).map((x) => `<span class="chip ${x === "Priorité haute" ? "chip-hi" : ""}">${esc(x)}</span>`).join("")}${i.item && hasTeam() ? `<span class="tk-people">${respChips(i.item)}</span>` : ""}</div>
         </div>
         ${sideDate(i.date)}</div>
       ${i.kind === "task" || i.kind === "pay" ? "" : i.kind === "task" || i.kind === "pay" ? "" : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
@@ -1916,8 +1916,8 @@ function viewRenewals() {
     ${list.map((r) => { const d = daysUntil(r.renewal_date); const chips = [RKIND[r.kind] || r.kind, r.provider, r.project, per(r.period_months), r.auto_renew ? "auto" : "", r.amount != null ? MBInvoice.money(r.amount, r.currency || "TND") : ""].filter(Boolean);
       return `<div class="urg pay-card" data-id="${esc(r.id)}">
       ${r.active ? dayPill(r.renewal_date) : `<span class="pill p-later">Pause</span>`}
-      <div class="task-body" tabindex="0"><div class="tk-main"><div class="tk-head"><div class="task-title"><span class="tk-num">${esc(r.number)}</span>${esc(r.name)}</div>${hasTeam() ? `<div class="tk-people">${respChips(r)}</div>` : ""}</div>
-        <div class="tk-chips">${payChip(r)}${chips.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+      <div class="task-body" tabindex="0"><div class="tk-main"><div class="task-title"><span class="tk-num">${esc(r.number)}</span>${esc(r.name)}</div>
+        <div class="tk-chips">${payChip(r)}${chips.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}${hasTeam() ? `<span class="tk-people">${respChips(r)}</span>` : ""}</div>
         </div>
         ${sideDate(r.renewal_date, `<div class="tk-rem">🔔 ${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</div>`)}</div>
       </div>`; }).join("")}
