@@ -264,7 +264,7 @@ table.list th{white-space:nowrap}
 .pay-row{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pay-n{color:var(--mut)}.pay-btns{display:flex;gap:6px}
 table.list a{color:var(--blue);font-weight:600;text-decoration:none}table.list a:hover{text-decoration:underline}
-.row-btns{display:inline-flex;gap:6px;justify-content:flex-end}
+.row-btns{display:inline-flex;gap:6px;justify-content:flex-end}.danger-text{color:var(--bad)!important}
 .next-num{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
 .pay-add .btn{grid-column:1/-1}.pay-add input[type=date]{min-width:150px}
 .pay-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin-top:12px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:12px}
@@ -1509,7 +1509,7 @@ async function openTopic(id) {
         <div><label for="t-kind">Type</label>${sel("t-kind", TKIND, t.kind)}</div>
         <div><label for="t-status">Statut</label>${sel("t-status", TSTATUS, t.status)}</div>
         <div><label for="t-prio">Priorité</label>${sel("t-prio", TPRIO, t.priority)}</div>
-        <div><label for="t-proj">Projet</label><input id="t-proj" list="t-projs" value="${esc(t.project)}"><datalist id="t-projs">${projects.map((p) => `<option value="${esc(p)}">`).join("")}</datalist></div>
+        <div><label for="t-proj">Projet</label>${projectSelect("t-proj", t.project)}</div>
       </div>
       <div><label for="t-sum">Résumé (une ou deux phrases)</label><textarea id="t-sum" rows="2">${esc(t.summary)}</textarea></div>
       <div><label for="t-det">Détails : contexte, raisonnement, conclusion</label><textarea id="t-det" rows="9">${esc(t.details)}</textarea></div>
@@ -1608,6 +1608,13 @@ const isOpenTask = (t) => t.status === "a_faire" || t.status === "en_cours";
 // À traiter maintenant : en retard, pour aujourd'hui, ou dont le rappel est passé
 const dueTasks = () => scopedTasks().filter((t) => isOpenTask(t) && ((t.due_date && t.due_date <= isoToday()) || (t.remind_at && new Date(t.remind_at) <= new Date())));
 const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+// Projets : on choisit seulement parmi la liste de l'onglet Projets
+const projectNames = () => (S.data?.sources || []).filter((x) => !["manuel", "ancien-systeme"].includes(x.id)).map((x) => x.name).sort((a, b) => a.localeCompare(b, "fr"));
+function projectSelect(id, current) {
+  const list = projectNames(); const cur = current || "";
+  const extra = cur && !list.some((n) => n.toLowerCase() === cur.toLowerCase()) ? [cur] : [];
+  return `<select id="${id}"><option value="">Aucun</option>${[...list, ...extra].map((n) => `<option ${n.toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+}
 // Pastille de délai (J-7, Auj., +2 j) et colonne date, communes aux Tâches, Paiements et Tableau de bord
 const dayPill = (date) => { if (!date) return `<span class="pill p-none"></span>`; const d = daysUntil(date); return `<span class="pill ${d < 0 ? "p-late" : d === 0 ? "p-today" : d <= 3 ? "p-soon" : d <= 7 ? "p-week" : "p-later"}">${d < 0 ? `+${-d} j` : d === 0 ? "Auj." : `J-${d}`}</span>`; };
 const sideDate = (date, extra = "") => { if (!date && !extra) return ""; const d = date ? daysUntil(date) : 0; return `<div class="tk-side">${date ? `<div class="tk-date ${d < 0 ? "late" : d <= 3 ? "soon" : ""}"><b>${MBInvoice.fmtDate(date)}</b><span>${inDays(date)}</span></div>` : ""}${extra}</div>`; };
@@ -1685,7 +1692,7 @@ function taskModal(t) {
         <div><label for="k-rem">Rappel (date et heure)</label><input id="k-rem" type="datetime-local" value="${toLocalInput(t.remind_at)}"></div></div>
       <div class="grid g3"><div><label for="k-st">Statut</label><select id="k-st">${Object.entries(KSTATUS).map(([k, l]) => `<option value="${k}" ${k === t.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="k-pr">Priorité</label><select id="k-pr">${Object.entries(TPRIO).map(([k, l]) => `<option value="${k}" ${k === t.priority ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div><label for="k-proj">Projet</label><input id="k-proj" list="k-projs" value="${esc(t.project)}"><datalist id="k-projs">${projects.map((p) => `<option value="${esc(p)}">`).join("")}</datalist></div></div>
+        <div><label for="k-proj">Projet</label>${projectSelect("k-proj", t.project)}</div></div>
       <div class="recur-box">
         <label class="toggle"><input type="checkbox" id="k-rec-on" ${t.recurrence ? "checked" : ""}><span></span>C'est une tâche récurrente</label>
         <div class="recur-opts" id="k-rec-opts" ${t.recurrence ? "" : "hidden"}>
@@ -1811,7 +1818,7 @@ function reportModal(r) {
   r = r || { title: "", status: "a_jour", tags: [] };
   openModal(`<h2>${r.id ? esc(r.number) : "Nouveau rapport"}</h2><form id="pf" class="grid">
     <div><label for="p-t">Titre</label><input id="p-t" required value="${esc(r.title)}"></div>
-    <div class="grid g2"><div><label for="p-proj">Projet</label><input id="p-proj" value="${esc(r.project)}"></div>
+    <div class="grid g2"><div><label for="p-proj">Projet</label>${projectSelect("p-proj", r.project)}</div>
       <div><label for="p-st">Statut</label><select id="p-st">${Object.entries(PSTATUS).map(([k, l]) => `<option value="${k}" ${k === r.status ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
     <div><label for="p-sum">Résumé</label><textarea id="p-sum">${esc(r.summary)}</textarea></div>
     <div class="grid g2"><div><label for="p-fr">Lien version française</label><input id="p-fr" value="${esc(r.url_fr)}"></div>
@@ -1866,7 +1873,7 @@ function docModal(d) {
       <div><label for="d-rec">Reçu le</label><input id="d-rec" type="date" value="${esc(d.received_on || "")}"></div></div>
     <div><label for="d-dln">Précision sur la date limite</label><input id="d-dln" value="${esc(d.deadline_note)}"></div>
     <div class="grid g3"><div><label for="d-src">Source</label><input id="d-src" value="${esc(d.source)}"></div>
-      <div><label for="d-proj">Projets (séparés par des virgules)</label><input id="d-proj" value="${esc((d.projects || []).join(", "))}"></div>
+      <div><label>Projets</label><div class="people" id="d-proj">${[...new Set([...projectNames(), ...(d.projects || [])])].map((n) => `<label class="person ${(d.projects || []).some((x) => x.toLowerCase() === n.toLowerCase()) ? "on" : ""}"><input type="checkbox" value="${esc(n)}" ${(d.projects || []).some((x) => x.toLowerCase() === n.toLowerCase()) ? "checked" : ""}>${esc(n)}</label>`).join("")}</div></div>
       <div><label for="d-tags">Mots-clés</label><input id="d-tags" value="${esc((d.tags || []).join(", "))}"></div></div>
     ${d.origin ? `<p class="muted" style="margin:0">Origine : ${esc(d.origin)}</p>` : ""}
     <div class="row-actions" style="margin:0"><button class="btn" type="submit">Enregistrer</button>${d.id ? `<button class="btn danger" type="button" id="d-del">Supprimer</button>` : ""}<button class="btn ghost" type="button" data-close>Fermer</button></div></form>`);
@@ -1875,7 +1882,7 @@ function docModal(d) {
     const doc = { id: d.id, title: $("#d-t").value, status: $("#d-st").value, urgency: $("#d-u").value, utility: $("#d-ut").value,
       summary: $("#d-sum").value, details: $("#d-det").value, triggers: $("#d-trig").value, effort: $("#d-eff").value,
       deadline: $("#d-dl").value || null, received_on: $("#d-rec").value || null, deadline_note: $("#d-dln").value,
-      source: $("#d-src").value, projects: $("#d-proj").value, tags: $("#d-tags").value };
+      source: $("#d-src").value, projects: [...document.querySelectorAll("#d-proj input:checked")].map((c) => c.value), tags: $("#d-tags").value };
     try { await api("doc.save", { doc }); await refresh(); closeModal(); render(); toast("Enregistré"); } catch (err) { toast(err.message); }
   });
   $("#d-del")?.addEventListener("click", async () => { try { await api("doc.delete", { id: d.id }); await refresh(); closeModal(); render(); } catch (err) { toast(err.message); } });
@@ -1925,7 +1932,7 @@ function renewalModal(r) {
       <div><label for="r-name">Nom (domaine, serveur, abonnement…)</label><input id="r-name" required value="${esc(r.name)}"></div>
       <div class="grid g3"><div><label for="r-kind">Type</label><select id="r-kind">${Object.entries(RKIND).map(([k, l]) => `<option value="${k}" ${k === r.kind ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="r-prov">Fournisseur</label><input id="r-prov" value="${esc(r.provider)}"></div>
-        <div><label for="r-proj">Projet</label><input id="r-proj" value="${esc(r.project)}"></div></div>
+        <div><label for="r-proj">Projet</label>${projectSelect("r-proj", r.project)}</div></div>
       <div class="grid g3"><div><label for="r-date">Prochaine échéance</label><input id="r-date" type="date" required value="${esc(r.renewal_date)}"></div>
         <div><label for="r-per">Revient</label><select id="r-per">${[[1, "Chaque mois"], [3, "Tous les 3 mois"], [6, "Tous les 6 mois"], [12, "Chaque année"], [24, "Tous les 2 ans"]].map(([v, l]) => `<option value="${v}" ${v === Number(r.period_months) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="r-days">Me prévenir (jours avant)</label><input id="r-days" type="number" min="0" max="120" value="${esc(r.remind_days)}"></div></div>
@@ -1995,7 +2002,7 @@ async function openWatch(id) {
       <form class="card grid" id="wf">
         <div><label for="w-name">Nom de l'appel / du programme</label><input id="w-name" required value="${esc(w.name)}"></div>
         <div class="grid g2"><div><label for="w-org">Organisme</label><input id="w-org" value="${esc(w.organizer)}"></div>
-          <div><label for="w-proj">Projet</label><input id="w-proj" value="${esc(w.project)}"></div></div>
+          <div><label for="w-proj">Projet</label>${projectSelect("w-proj", w.project)}</div></div>
         <div><label for="w-urls">Pages à surveiller (une adresse par ligne)</label><textarea id="w-urls">${esc((w.urls || []).join("\n"))}</textarea></div>
         <div><label for="w-what">Ce qu'il faut surveiller (critères, éligibilité, ce qui t'intéresse)</label><textarea id="w-what">${esc(w.what_to_watch)}</textarea></div>
         <div class="grid g3">
@@ -2034,11 +2041,10 @@ function viewSources() {
   const ext = S.data.sources.filter((s) => !["manuel", "ancien-systeme"].includes(s.id));
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Projets connectés</h1></div><button class="btn" id="new-s">+ Ajouter un projet</button></div>
-  <p class="muted" style="max-width:760px">Chaque projet reçoit sa propre clé. Quand un achat est payé sur le projet, il envoie la commande ici : le client est créé (avec sa provenance et sa devise), la facture est émise et le règlement est enregistré automatiquement.</p>
   <table class="list"><thead><tr><th>Projet</th><th>Identifiant</th><th>Clé</th><th class="num">Clients</th><th></th></tr></thead><tbody>
   ${ext.map((s) => `<tr><td>${srcTag(s.id)}</td><td><code>${esc(s.id)}</code></td><td>${s.has_key ? "Active" : `<span class="muted">Pas encore créée</span>`}</td>
     <td class="num">${S.data.clients.filter((c) => c.source_id === s.id).length}</td>
-    <td><button class="btn ghost small" data-key="${esc(s.id)}">${s.has_key ? "Remplacer la clé" : "Créer la clé"}</button></td></tr>`).join("")}
+    <td><span class="row-btns"><button class="btn ghost small" data-key="${esc(s.id)}">${s.has_key ? "Remplacer la clé" : "Créer la clé"}</button><button class="btn ghost small danger-text" data-delsrc="${esc(s.id)}" type="button">Supprimer</button></span></td></tr>`).join("")}
   </tbody></table>
   <details class="grp-done" style="margin-top:18px"><summary>Infos pour les développeurs</summary>
   <div class="card" style="margin-top:10px">
@@ -2068,6 +2074,12 @@ content-type: application/json
       try { await api("source.save", { id: name, name }); await refresh(); closeModal(); viewSources(); } catch (err) { toast(err.message); }
     });
   });
+  document.querySelectorAll("[data-delsrc]").forEach((b) => b.addEventListener("click", async () => {
+    const src = S.data.sources.find((x) => x.id === b.dataset.delsrc); if (!src) return;
+    if (!await confirmBox(`Supprimer le projet « ${src.name} » de la liste ?`, { yes: "Oui, supprimer", danger: true })) return;
+    try { await api("source.delete", { id: src.id }); await refresh(); render(); toast("Projet supprimé"); }
+    catch (err) { openModal(`<h2 style="margin-top:0">Suppression impossible</h2><p style="font-size:15px;line-height:1.5">${esc(err.message)}</p><div class="row-actions"><button class="btn" type="button" data-close>OK</button></div>`); }
+  }));
   document.querySelectorAll("[data-key]").forEach((b) => b.addEventListener("click", async () => {
     const s = S.data.sources.find((x) => x.id === b.dataset.key);
     if (s.has_key && !await confirmBox(`Remplacer la clé de ${s.name} ? L'ancienne cessera de fonctionner immédiatement.`)) return;
