@@ -207,6 +207,7 @@ table.list th{white-space:nowrap}
 #me-btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recur-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}
 .recur-opts{margin-top:10px}.recur-opts select{max-width:240px;display:inline-block}.recur-opts #k-rec-n{width:90px;display:inline-block;margin-left:8px}
+.people-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}.people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.person{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px;background:#fff;cursor:pointer;font-size:13.5px;user-select:none}.person input{margin:0}.person.on{border-color:var(--blue);background:#eaf0fa}.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#dde6f4;color:var(--blue);font-size:11px;font-weight:700}.av.lead{background:var(--blue);color:#fff}.resp{display:inline-flex;align-items:center;gap:3px}.scope{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.scope button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}.scope button.on{background:var(--blue);color:#fff}
 .recur-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--blue);background:#eaf0fa;border-radius:999px;padding:1px 8px}
 .ed-head{position:sticky;top:var(--hh,64px);z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);padding:10px 0 12px;margin:-6px 0 8px;border-bottom:1px solid var(--line)}
 .ed-title{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}.ed-title h1{margin:0;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -855,7 +856,7 @@ function permSummary(p) {
 }
 async function viewTeam() {
   $("#main").innerHTML = `<div class="pagehead"><div><h1>Team</h1><div class="sub">Chargement…</div></div></div>`;
-  let r; try { r = await api("team.list"); } catch (e) { return toast(e.message); }
+  let r; try { r = await api("team.list"); refresh().catch(() => {}); } catch (e) { return toast(e.message); }
   if (S.tab !== "team") return;
   const ST = { actif: ["Actif", "payee"], invite: ["Invitation envoyée", "brouillon"], desactive: ["Désactivé", "annulee"] };
   $("#main").innerHTML = `
@@ -1401,11 +1402,59 @@ async function openTopic(id) {
   if (!isSuper() && !(can("sujets", "edit") || can("sujets", "create"))) $("#nf")?.remove();
 }
 
+// ---------- Responsables ----------
+// Chaque tâche et chaque paiement récurrent a un créateur et un ou plusieurs responsables.
+const team = () => (S.data?.team || []);
+const meId = () => S.data?.me?.id;
+const personName = (id) => { if (id === meId()) return "Moi"; const u = team().find((x) => x.id === id); return u ? (u.name || u.email.split("@")[0]) : "Ancien membre"; };
+const initials = (id) => { const n = id === meId() ? (S.data.me.name || S.data.me.email) : personName(id); return n.split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join(""); };
+const isMine = (x) => x.owner_id === meId() || (x.assignees || []).includes(meId());
+// Le superadmin choisit « Mes… » ou « Toute l'équipe » ; un membre ne reçoit de toute façon que les siennes
+S.scope = S.scope || "mine";
+const hasTeam = () => isSuper() && team().filter((u) => u.active).length > 1;
+const scoped = (list) => hasTeam() && S.scope === "all" ? list : isSuper() ? list.filter(isMine) : list;
+const scopedTasks = () => scoped(S.data?.tasks || []);
+const scopedRenewals = () => scoped(S.data?.renewals || []);
+function scopeSwitch(label) {
+  return hasTeam() ? `<div class="scope" role="group" aria-label="Affichage"><button type="button" data-scope="mine" class="${S.scope === "mine" ? "on" : ""}">${label}</button><button type="button" data-scope="all" class="${S.scope === "all" ? "on" : ""}">Toute l'équipe</button></div>` : "";
+}
+function bindScope() { document.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => { S.scope = b.dataset.scope; render(); })); }
+function respChips(x) {
+  const list = x.assignees || []; if (!list.length) return "";
+  const lead = x.lead_assignee;
+  const ordered = lead ? [lead, ...list.filter((i) => i !== lead)] : list;
+  return `<span class="resp" title="Responsable${list.length > 1 ? "s" : ""} : ${esc(ordered.map((i) => personName(i) + (i === lead ? " (premier)" : "")).join(", "))}">${ordered.slice(0, 4).map((i) => `<span class="av ${i === lead ? "lead" : ""}">${esc(initials(i))}</span>`).join("")}${list.length > 4 ? `<span class="muted">+${list.length - 4}</span>` : ""}</span>`;
+}
+// Bloc du formulaire : qui est responsable (+ premier responsable s'il y en a au moins 2)
+function peopleBox(x, what) {
+  const active = team().filter((u) => u.active || (x.assignees || []).includes(u.id));
+  const chosen = x.id ? (x.assignees || []) : [meId()];
+  if (active.length <= 1) return "";
+  const owner = x.id ? `<p class="muted" style="margin:6px 0 0;font-size:13px">Créé${what === "paiement" ? "" : "e"} par ${esc(personName(x.owner_id))}.</p>` : `<p class="muted" style="margin:6px 0 0;font-size:13px">Si tu ne choisis personne, c'est toi le responsable. Seuls toi et les responsables verront ce${what === "paiement" ? " paiement" : "tte tâche"}.</p>`;
+  return `<div class="people-box"><label>Responsable(s)</label>
+    <div class="people" id="pp">${active.map((u) => `<label class="person ${chosen.includes(u.id) ? "on" : ""}"><input type="checkbox" value="${esc(u.id)}" ${chosen.includes(u.id) ? "checked" : ""}><span class="av">${esc(initials(u.id))}</span>${esc(personName(u.id))}</label>`).join("")}</div>
+    <div id="pp-lead-wrap" style="margin-top:8px" hidden><label for="pp-lead">Premier responsable</label><select id="pp-lead"></select></div>
+    ${owner}</div>`;
+}
+function bindPeople(x) {
+  const box = $("#pp"); if (!box) return;
+  const sync = () => {
+    const ids = [...box.querySelectorAll("input:checked")].map((i) => i.value);
+    box.querySelectorAll(".person").forEach((l) => l.classList.toggle("on", l.querySelector("input").checked));
+    const sel = $("#pp-lead"), keep = sel.value || x.lead_assignee || "";
+    sel.innerHTML = `<option value="">Aucun en particulier</option>` + ids.map((i) => `<option value="${esc(i)}" ${i === keep ? "selected" : ""}>${esc(personName(i))}</option>`).join("");
+    $("#pp-lead-wrap").hidden = ids.length < 2;
+  };
+  box.addEventListener("change", sync); sync();
+}
+// Valeurs à envoyer (rien si l'équipe n'a qu'une personne : le serveur garde ou met le créateur)
+const readPeople = () => $("#pp") ? { assignees: [...$("#pp").querySelectorAll("input:checked")].map((i) => i.value), lead_assignee: $("#pp-lead").value || null } : {};
+
 // ---------- Tâches ----------
 const isoToday = () => todayISO();
 const isOpenTask = (t) => t.status === "a_faire" || t.status === "en_cours";
 // À traiter maintenant : en retard, pour aujourd'hui, ou dont le rappel est passé
-const dueTasks = () => (S.data?.tasks || []).filter((t) => isOpenTask(t) && ((t.due_date && t.due_date <= isoToday()) || (t.remind_at && new Date(t.remind_at) <= new Date())));
+const dueTasks = () => scopedTasks().filter((t) => isOpenTask(t) && ((t.due_date && t.due_date <= isoToday()) || (t.remind_at && new Date(t.remind_at) <= new Date())));
 const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 function taskRow(t) {
   const late = isOpenTask(t) && t.due_date && t.due_date < isoToday();
@@ -1415,11 +1464,11 @@ function taskRow(t) {
     <input type="checkbox" class="t-check" data-id="${esc(t.id)}" ${t.status === "fait" ? "checked" : ""} aria-label="Marquer comme faite" ${t.status === "annule" ? "disabled" : ""}>
     <div class="task-body" tabindex="0">
       <div class="task-title">${esc(t.title)} <span class="muted" style="font-weight:400">${esc(t.number)}</span>${t.recurrence ? ` <span class="recur-tag" title="Tâche récurrente">↻ ${esc(recurLabel(t))}</span>` : ""}</div>
-      <div class="muted task-meta">${t.due_date ? `<span class="${late ? "late" : daysUntil(t.due_date) <= 3 && isOpenTask(t) ? "soon" : ""}">Échéance ${MBInvoice.fmtDate(t.due_date)}${isOpenTask(t) ? " · " + inDays(t.due_date) : ""}</span>` : ""}${remind ? `<span>${esc(remind)}</span>` : ""}${t.project ? `<span><b>${esc(t.project)}</b></span>` : ""}${topic ? `<span>Consultation ${esc(topic.number)}</span>` : ""}${t.status === "en_cours" ? `<span class="tag emise">En cours</span>` : ""}${t.status === "annule" ? `<span>Annulée</span>` : ""}${t.priority === "haute" ? `<span class="tag q-refuse">Priorité haute</span>` : ""}</div>
+      <div class="muted task-meta">${t.due_date ? `<span class="${late ? "late" : daysUntil(t.due_date) <= 3 && isOpenTask(t) ? "soon" : ""}">Échéance ${MBInvoice.fmtDate(t.due_date)}${isOpenTask(t) ? " · " + inDays(t.due_date) : ""}</span>` : ""}${remind ? `<span>${esc(remind)}</span>` : ""}${t.project ? `<span><b>${esc(t.project)}</b></span>` : ""}${topic ? `<span>Consultation ${esc(topic.number)}</span>` : ""}${t.status === "en_cours" ? `<span class="tag emise">En cours</span>` : ""}${t.status === "annule" ? `<span>Annulée</span>` : ""}${t.priority === "haute" ? `<span class="tag q-refuse">Priorité haute</span>` : ""}${team().length > 1 ? respChips(t) : ""}</div>
     </div></div>`;
 }
 function viewTasks() {
-  const all = S.data.tasks || [], today = isoToday();
+  const all = scopedTasks(), today = isoToday();
   const open = all.filter(isOpenTask);
   const groups = [
     ["À traiter maintenant", dueTasks()],
@@ -1428,12 +1477,13 @@ function viewTasks() {
   ];
   const done = all.filter((t) => !isOpenTask(t)).sort((a, b) => (b.done_at || b.updated_at || "").localeCompare(a.done_at || a.updated_at || ""));
   $("#main").innerHTML = `
-  <div class="pagehead"><div><h1>Tâches</h1><div class="sub">${open.length} à faire</div></div><button class="btn" id="new-k">+ Nouvelle tâche</button></div>
+  <div class="pagehead"><div><h1>Tâches</h1><div class="sub">${open.length} à faire</div></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch("Mes tâches")}<button class="btn" id="new-k">+ Nouvelle tâche</button></div></div>
   <p class="muted" style="margin-top:-6px">Dans n'importe quelle conversation avec Claude, dis « ajoute une tâche… » ou « rappelle-moi de… » et elle arrive ici. Tant qu'une tâche datée n'est pas cochée, tu reçois des rappels sur ton téléphone : 1 par jour, 2 à J-3, 3 à J-2, 4 par jour à partir de la veille.</p>
   <form id="quick" class="filters flex quick"><input id="quick-t" placeholder="Ajout rapide : écris une tâche et appuie sur Entrée" style="max-width:none;flex:1"><input id="quick-d" type="date" style="flex:0 0 170px" aria-label="Échéance"><button class="btn ghost" type="submit">Ajouter</button></form>
   ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2><div class="tasks">${list.map(taskRow).join("")}</div>` : "").join("")}
   ${!open.length ? `<div class="card empty">Rien à faire pour l'instant.</div>` : ""}
   ${done.length ? `<details class="grp-done"><summary>Terminées et annulées (${done.length})</summary><div class="tasks">${done.slice(0, 100).map(taskRow).join("")}</div></details>` : ""}`;
+  bindScope();
   $("#new-k").addEventListener("click", () => taskModal(null));
   $("#quick").addEventListener("submit", async (e) => {
     e.preventDefault(); const title = $("#quick-t").value.trim(); if (!title) return;
@@ -1475,6 +1525,7 @@ function taskModal(t) {
           <p class="muted" style="margin:6px 0 0;font-size:13px">Quand tu la coches « Fait », la suivante est créée toute seule avec la nouvelle échéance (et le rappel décalé d'autant). Sans échéance, on part d'aujourd'hui.</p>
         </div>
       </div>
+      ${peopleBox(t, "tache")}
       <div><label for="k-topic">Consultation liée</label><select id="k-topic"><option value="">Aucune</option>${topics.map((x) => `<option value="${esc(x.id)}" ${x.id === t.topic_id ? "selected" : ""}>${esc(x.number)} · ${esc(x.title)}</option>`).join("")}</select></div>
       ${t.origin ? `<p class="muted" style="margin:0">Origine : ${esc(t.origin)}</p>` : ""}
       <div class="row-actions" style="margin:0"><button class="btn" type="submit">Enregistrer</button>${t.id ? `<button class="btn danger" type="button" id="k-del">Supprimer</button>` : ""}<button class="btn ghost" type="button" data-close>Fermer</button></div>
@@ -1485,9 +1536,10 @@ function taskModal(t) {
     const task = { id: t.id, title: $("#k-title").value, details: $("#k-det").value, due_date: $("#k-due").value || null,
       remind_at: rem ? new Date(rem).toISOString() : null, status: $("#k-st").value, priority: $("#k-pr").value,
       project: $("#k-proj").value.trim(), topic_id: $("#k-topic").value || null, origin: t.origin,
-      recurrence: $("#k-rec-on").checked ? $("#k-rec").value : null, recurrence_days: $("#k-rec").value === "jours" ? Number($("#k-rec-n").value) : null };
+      recurrence: $("#k-rec-on").checked ? $("#k-rec").value : null, recurrence_days: $("#k-rec").value === "jours" ? Number($("#k-rec-n").value) : null, ...readPeople() };
     try { await api("task.save", { task }); await refresh(); closeModal(); render(); toast("Tâche enregistrée"); } catch (err) { toast(err.message); }
   });
+  bindPeople(t);
   $("#k-rec-on").addEventListener("change", (e) => { $("#k-rec-opts").hidden = !e.target.checked; });
   $("#k-rec").addEventListener("change", (e) => { $("#k-rec-n-wrap").hidden = e.target.value !== "jours"; });
   $("#k-del")?.addEventListener("click", async () => {
@@ -1498,14 +1550,14 @@ function taskModal(t) {
 // ---------- Tableau de bord ----------
 function urgentItems(horizon) {
   const out = [];
-  for (const t of (S.data.tasks || []).filter(isOpenTask)) {
+  for (const t of scopedTasks().filter(isOpenTask)) {
     const date = t.due_date || (t.remind_at ? t.remind_at.slice(0, 10) : null);
     if (!date) continue;
     const started = t.remind_at ? new Date(t.remind_at) <= new Date() : false;
     const d = daysUntil(date);
     if (d <= horizon || started) out.push({ kind: "task", id: t.id, d, date, title: t.title, num: t.number, sub: [t.project, t.priority === "haute" ? "Priorité haute" : ""].filter(Boolean).join(" · "), high: t.priority === "haute" });
   }
-  for (const r of (S.data.renewals || []).filter((r) => r.active)) {
+  for (const r of scopedRenewals().filter((r) => r.active)) {
     const d = daysUntil(r.renewal_date);
     if (d <= Math.max(horizon, r.remind_days)) out.push({ kind: "pay", id: r.id, d, date: r.renewal_date, title: r.name, num: r.number, sub: [RKIND[r.kind], r.provider].filter(Boolean).join(" · ") });
   }
@@ -1534,7 +1586,7 @@ function viewDashboard() {
   const block = (title, list, cls) => list.length ? `<section class="dash-sec ${cls}"><h2>${title} <span class="muted">${list.length}</span></h2>${list.map(row).join("")}</section>` : "";
   const d = new Date(); const dateTxt = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   $("#main").innerHTML = `
-  <div class="dash-head"><div><h1 style="margin:0">Urgences</h1><div class="muted" style="text-transform:capitalize">${dateTxt}</div></div></div>
+  <div class="dash-head"><div><h1 style="margin:0">Urgences</h1><div class="muted" style="text-transform:capitalize">${dateTxt}</div></div>${scopeSwitch("Mes urgences")}</div>
   <div class="kpis">
     <div class="kpi ${late.length ? "k-red" : ""}"><b>${late.length}</b><span>En retard</span></div>
     <div class="kpi ${today.length ? "k-orange" : ""}"><b>${today.length}</b><span>Aujourd'hui</span></div>
@@ -1547,6 +1599,7 @@ function viewDashboard() {
   ${block("Aujourd'hui", today, "s-today")}
   ${block("Cette semaine", week, "")}
   ${block("Dans les 30 jours", later, "s-later")}`;
+  bindScope();
   document.querySelectorAll("[data-done]").forEach((b) => b.addEventListener("click", async () => {
     try { await api("task.status", { id: b.dataset.done, status: "fait" }); await refresh(); render(); toast(recurToast(b.dataset.done) || "Tâche faite"); } catch (e) { toast(e.message); }
   }));
@@ -1662,7 +1715,7 @@ function docModal(d) {
 const inDays = (iso) => { const d = daysUntil(iso); return d < 0 ? `en retard de ${-d} j` : d === 0 ? "aujourd'hui" : d === 1 ? "demain" : `dans ${d} jours`; };
 const daysUntil = (iso) => Math.round((new Date(iso + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 864e5);
 // À signaler : dans la fenêtre de rappel (X jours avant) ou échéance passée non confirmée ; « Vu » masque jusqu'à la prochaine échéance
-const dueRenewals = () => (S.data?.renewals || []).filter((r) => r.active && daysUntil(r.renewal_date) <= r.remind_days && r.acked_for !== r.renewal_date);
+const dueRenewals = () => scopedRenewals().filter((r) => r.active && daysUntil(r.renewal_date) <= r.remind_days && r.acked_for !== r.renewal_date);
 function renewalWhen(r) {
   const d = daysUntil(r.renewal_date);
   return d < 0 ? `en retard de ${-d} jour${d < -1 ? "s" : ""}` : d === 0 ? "aujourd'hui" : `le ${MBInvoice.fmtDate(r.renewal_date)} (dans ${d} jour${d > 1 ? "s" : ""})`;
@@ -1672,16 +1725,16 @@ async function markRenewed(id) {
   try { const x = await api("renewal.renewed", { id }); await refresh(); render(); toast(r.auto_renew ? "Noté : plus de rappel jusqu'à la prochaine échéance" : `Noté. Prochaine échéance : ${MBInvoice.fmtDate(x.renewal.renewal_date)}`); } catch (e) { toast(e.message); }
 }
 function viewRenewals() {
-  const all = (S.data.renewals || []).slice().sort((a, b) => a.renewal_date.localeCompare(b.renewal_date));
+  const all = scopedRenewals().slice().sort((a, b) => a.renewal_date.localeCompare(b.renewal_date));
   const groups = [["À prévoir maintenant", all.filter((r) => r.active && daysUntil(r.renewal_date) <= r.remind_days)], ["Plus tard", all.filter((r) => r.active && daysUntil(r.renewal_date) > r.remind_days)], ["En pause", all.filter((r) => !r.active)]];
   const per = (m) => m === 1 ? "chaque mois" : m === 12 ? "chaque année" : `tous les ${m} mois`;
   $("#main").innerHTML = `
-  <div class="pagehead"><div><h1>Paiements récurrents</h1></div><button class="btn" id="new-r">+ Ajouter</button></div>
+  <div class="pagehead"><div><h1>Paiements récurrents</h1></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch("Mes paiements")}<button class="btn" id="new-r">+ Ajouter</button></div></div>
   <p class="muted" style="margin-top:-6px;max-width:820px">Noms de domaine, serveurs, abonnements, factures récurrentes. Dès que l'échéance approche, le rappel s'affiche en haut de l'application et tu reçois des notifications sur ton téléphone : 1 par jour, puis jusqu'à 4 par jour à partir de la veille. Ça continue tant que tu n'as pas cliqué « Clôturer » ; la date passe alors à l'échéance suivante.</p>
   ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2>
     <table class="list"><thead><tr><th>Quoi</th><th class="hide-sm">Type</th><th>Échéance</th><th class="hide-sm">Rappel</th><th class="num hide-sm">Montant</th><th></th></tr></thead><tbody>
     ${list.map((r) => { const d = daysUntil(r.renewal_date); return `<tr class="click" data-id="${esc(r.id)}">
-      <td><b>${esc(r.name)}</b><div class="muted" style="font-size:12.5px">${esc(r.provider || "")}${r.project ? " · " + esc(r.project) : ""} · ${per(r.period_months)}${r.auto_renew ? " · auto" : ""}</div></td>
+      <td><b>${esc(r.name)}</b> ${team().length > 1 ? respChips(r) : ""}<div class="muted" style="font-size:12.5px">${esc(r.provider || "")}${r.project ? " · " + esc(r.project) : ""} · ${per(r.period_months)}${r.auto_renew ? " · auto" : ""}</div></td>
       <td class="hide-sm">${RKIND[r.kind] || esc(r.kind)}</td>
       <td style="white-space:nowrap"><span class="${d < 0 ? "late" : d <= r.remind_days ? "soon" : ""}">${MBInvoice.fmtDate(r.renewal_date)}</span><div class="${d < 0 ? "late" : d <= r.remind_days ? "soon" : "muted"}" style="font-size:13px">${inDays(r.renewal_date)}</div></td>
       <td class="hide-sm">${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</td>
@@ -1689,6 +1742,7 @@ function viewRenewals() {
       <td>${r.active && d <= r.remind_days && r.acked_for !== r.renewal_date ? `<button class="btn small" data-paid="${esc(r.id)}">Clôturer</button>` : ""}</td></tr>`; }).join("")}
     </tbody></table>` : "").join("")}
   ${!all.length ? `<div class="card empty">Rien pour l'instant.</div>` : ""}`;
+  bindScope();
   $("#new-r").addEventListener("click", () => renewalModal(null));
   document.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", (e) => { if (e.target.closest("[data-paid]")) return; renewalModal(all.find((r) => r.id === tr.dataset.id)); }));
   document.querySelectorAll("#main [data-paid]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); markRenewed(b.dataset.paid); }));
@@ -1708,6 +1762,7 @@ function renewalModal(r) {
         <div><label for="r-cur">Devise</label><select id="r-cur"><option value="">—</option>${CURS.map((c) => `<option ${c === r.currency ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
       <label class="check"><input type="checkbox" id="r-auto" ${r.auto_renew ? "checked" : ""}> Clôture automatique à l'échéance (sans attendre ton clic)</label>
       <label class="check"><input type="checkbox" id="r-act" ${r.active ? "checked" : ""}> Actif</label>
+      ${peopleBox(r, "paiement")}
       <div><label for="r-notes">Notes</label><textarea id="r-notes">${esc(r.notes)}</textarea></div>
       <div class="row-actions" style="margin:0"><button class="btn" type="submit">Enregistrer</button>${r.id ? `<button class="btn danger" type="button" id="r-del">Supprimer</button>` : ""}<button class="btn ghost" type="button" data-close>Fermer</button></div>
     </form>`);
@@ -1715,9 +1770,10 @@ function renewalModal(r) {
     e.preventDefault();
     const renewal = { id: r.id, name: $("#r-name").value, kind: $("#r-kind").value, provider: $("#r-prov").value, project: $("#r-proj").value,
       renewal_date: $("#r-date").value, period_months: Number($("#r-per").value), remind_days: Number($("#r-days").value || 0),
-      amount: $("#r-amt").value, currency: $("#r-cur").value || null, auto_renew: $("#r-auto").checked, active: $("#r-act").checked, notes: $("#r-notes").value };
+      amount: $("#r-amt").value, currency: $("#r-cur").value || null, auto_renew: $("#r-auto").checked, active: $("#r-act").checked, notes: $("#r-notes").value, ...readPeople() };
     try { await api("renewal.save", { renewal }); await refresh(); closeModal(); render(); toast("Enregistré"); } catch (err) { toast(err.message); }
   });
+  bindPeople(r);
   $("#r-del")?.addEventListener("click", async () => {
     try { await api("renewal.delete", { id: r.id }); await refresh(); closeModal(); render(); toast("Supprimé"); } catch (err) { toast(err.message); }
   });
