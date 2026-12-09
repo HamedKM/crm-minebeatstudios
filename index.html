@@ -155,7 +155,7 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .tk-date b{display:block;font-size:14px;font-weight:600;color:var(--ink)}.tk-date span{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
 .tk-date.late b,.tk-date.late span{color:var(--bad)}.tk-date.soon span{color:#b7791f;font-weight:600}
 .tk-rem{font-size:12px;color:var(--mut);margin-top:6px;white-space:nowrap}
-.task>.btn{align-self:center}.task .pill,.urg .pill{align-self:flex-start}.pill.p-none{visibility:hidden}.tasks .urg{margin-bottom:0}.pay-card{cursor:pointer}.urg{align-items:flex-start;padding:14px 16px;gap:14px}.urg>.btn{align-self:center}.urg .task-body{cursor:pointer}.chip.k-task{background:#eaf0fa;color:var(--blue)}.chip.k-pay{background:#fdecea;color:#a23a2e}.chip.k-watch{background:#e3f4ea;color:var(--ok)}.chip.k-doc{background:#f1ecfa;color:#6b46c1}
+.task>.btn{align-self:center}.task .pill,.urg .pill{align-self:center}.task,.urg{align-items:center!important}.task-body{align-items:center}.pill.p-none{visibility:hidden}.tasks .urg{margin-bottom:0}.pay-card{cursor:pointer}.urg{align-items:flex-start;padding:14px 16px;gap:14px}.urg>.btn{align-self:center}.urg .task-body{cursor:pointer}.chip.k-task{background:#eaf0fa;color:var(--blue)}.chip.k-pay{background:#fdecea;color:#a23a2e}.chip.k-watch{background:#e3f4ea;color:var(--ok)}.chip.k-doc{background:#f1ecfa;color:#6b46c1}
 .task.done .task-title{text-decoration:line-through;color:var(--mut)}.late{color:var(--bad);font-weight:600}
 .grp-done{margin-top:18px}.grp-done summary{cursor:pointer;color:var(--mut);margin-bottom:8px}
 .pw-wrap{position:relative}.pw-wrap input{padding-right:46px}
@@ -218,7 +218,7 @@ table.list th{white-space:nowrap}
 #me-btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recur-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}
 .recur-opts{margin-top:10px}.recur-opts select{max-width:240px;display:inline-block}.recur-opts #k-rec-n{width:90px;display:inline-block;margin-left:8px}
-.people-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}.people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.person{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px;background:#fff;cursor:pointer;font-size:13.5px;user-select:none}.person input{margin:0}.person.on{border-color:var(--blue);background:#eaf0fa}.av{display:inline-grid;place-items:center;width:22px;height:22px;min-width:22px;flex:0 0 auto;aspect-ratio:1/1;box-sizing:border-box;line-height:1;overflow:hidden;border-radius:50%;background:#dde6f4;color:var(--blue);font-size:11px;font-weight:700}img.av{object-fit:cover;padding:0}.av.big{width:64px;height:64px;min-width:64px;font-size:22px}.av.mid{width:28px;height:28px;min-width:28px;font-size:12px}.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.modal-head h2{margin-top:0}.modal-head-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.st-select{width:auto!important;padding:6px 30px 6px 12px!important;border-radius:999px!important;font-weight:600}.creator{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}.photo-pick{display:flex;align-items:center;gap:12px}.cropper{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fafbfd}.crop-stage{position:relative;width:240px;height:240px;border-radius:12px;overflow:hidden;touch-action:none;background:#e9edf3}.crop-stage canvas{width:240px;height:240px;cursor:grab;display:block}.crop-ring{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(20,28,40,.45)}.crop-zoom{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}.crop-zoom input{flex:1;max-width:200px}.who{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.who .sep{color:var(--muted);margin:0 2px}#me-btn{display:inline-flex;align-items:center;gap:6px}
+.people-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfd}.people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.person{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px;background:#fff;cursor:pointer;font-size:13.5px;user-select:none}.person input{margin:0}.person.on{border-color:var(--blue);background:#eaf0fa}.av{display:inline-grid;place-items:center;width:22px;height:22px;min-width:22px;flex:0 0 auto;aspect-ratio:1/1;box-sizing:border-box;line-height:1;overflow:hidden;border-radius:50%;background:#dde6f4;color:var(--blue);font-size:11px;font-weight:700}img.av{object-fit:cover;padding:0}.av.big{width:64px;height:64px;min-width:64px;font-size:22px}.av.mid{width:28px;height:28px;min-width:28px;font-size:12px}.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.modal-head h2{margin-top:0}.modal-head-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.st-select{width:auto!important;padding:7px 30px 7px 14px!important;border-radius:999px!important;font-weight:600;font-size:13.5px!important;border:0!important;line-height:1.2}.st-select option{font-weight:600}.creator{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}.photo-pick{display:flex;align-items:center;gap:12px}.cropper{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fafbfd}.crop-stage{position:relative;width:240px;height:240px;border-radius:12px;overflow:hidden;touch-action:none;background:#e9edf3}.crop-stage canvas{width:240px;height:240px;cursor:grab;display:block}.crop-ring{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(20,28,40,.45)}.crop-zoom{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}.crop-zoom input{flex:1;max-width:200px}.who{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.who .sep{color:var(--muted);margin:0 2px}#me-btn{display:inline-flex;align-items:center;gap:6px}
 .av.lead{background:var(--blue);color:#fff;box-shadow:0 0 0 2px var(--blue)}.resp{display:inline-flex;align-items:center;gap:3px}.pagehead .scope{margin-right:12px}.scope{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.scope button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}.scope button.on{background:var(--blue);color:#fff}
 .recur-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--blue);background:#eaf0fa;border-radius:999px;padding:1px 8px}
 .ed-head{position:sticky;top:var(--hh,64px);z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);padding:10px 0 12px;margin:-6px 0 8px;border-bottom:1px solid var(--line)}
@@ -1637,7 +1637,7 @@ function taskRow(t) {
         ${chips ? `<div class="tk-chips">${chips}</div>` : ""}
       </div>
       ${open ? sideDate(t.due_date, rem) : t.due_date ? `<div class="tk-side"><div class="tk-date"><b>${MBInvoice.fmtDate(t.due_date)}</b></div></div>` : ""}
-    </div>${open && can("taches", "edit") ? `<button class="btn small" type="button" data-tdone="${esc(t.id)}">Fait</button>` : ""}</div>`;
+    </div></div>`;
 }
 function viewTasks() {
   const all = scopedTasks(), today = isoToday();
@@ -1655,16 +1655,11 @@ function viewTasks() {
   const done = all.filter((t) => !isOpenTask(t)).sort((a, b) => (b.done_at || b.updated_at || "").localeCompare(a.done_at || a.updated_at || ""));
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Tâches</h1><div class="sub">${open.length} à faire</div></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch(["Toutes les tâches", "Mes tâches", "Tâches de l'équipe"])}<button class="btn" id="new-k">+ Nouvelle tâche</button></div></div>
-  <form id="quick" class="filters flex quick"><input id="quick-t" placeholder="Ajout rapide : écris une tâche et appuie sur Entrée" style="max-width:none;flex:1"><input id="quick-d" type="date" style="flex:0 0 170px" aria-label="Échéance"><button class="btn ghost" type="submit">Ajouter</button></form>
   ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2><div class="tasks">${list.map(taskRow).join("")}</div>` : "").join("")}
   ${!open.length ? `<div class="card empty">Rien à faire pour l'instant.</div>` : ""}
   ${done.length ? `<details class="grp-done"><summary>Terminées et annulées (${done.length})</summary><div class="tasks">${done.slice(0, 100).map(taskRow).join("")}</div></details>` : ""}`;
   bindScope();
   $("#new-k").addEventListener("click", () => taskModal(null));
-  $("#quick").addEventListener("submit", async (e) => {
-    e.preventDefault(); const title = $("#quick-t").value.trim(); if (!title) return;
-    try { await api("task.save", { task: { title, due_date: $("#quick-d").value || null } }); await refresh(); render(); toast("Tâche ajoutée"); } catch (err) { toast(err.message); }
-  });
   document.querySelectorAll("[data-tdone]").forEach((b) => b.addEventListener("click", async (e) => {
     e.stopPropagation();
     try { await api("task.status", { id: b.dataset.tdone, status: "fait" }); await refresh(); render(); toast(recurToast(b.dataset.tdone) || "Bravo, tâche faite"); } catch (err) { toast(err.message); }
@@ -1685,7 +1680,7 @@ function taskModal(t) {
   t = t || { title: "", details: "", status: "a_faire", priority: "normale" };
   const topics = S.data.topics || [];
   const projects = [...new Set([...(S.data.tasks || []), ...topics].map((x) => x.project).filter(Boolean))].sort();
-  openModal(`${creatorHead(t, t.id ? esc(t.number) : "Nouvelle tâche", `<select id="k-st" class="st-select" aria-label="Statut">${Object.entries(KSTATUS).map(([k, l]) => `<option value="${k}" ${k === (t.status || "a_faire") ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
+  openModal(`${creatorHead(t, t.id ? esc(t.number) : "Nouvelle tâche", `<select id="k-st" class="st-select chip st-${t.status || "a_faire"}" aria-label="Statut">${Object.entries(KSTATUS).map(([k, l]) => `<option value="${k}" class="chip st-${k}" ${k === (t.status || "a_faire") ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
     <form id="kf" class="grid">
       <div><label for="k-title">Tâche</label><input id="k-title" required value="${esc(t.title)}"></div>
       <div><label for="k-det">Détails</label><textarea id="k-det" rows="3">${esc(t.details)}</textarea></div>
@@ -1716,6 +1711,7 @@ function taskModal(t) {
     try { await api("task.save", { task }); await refresh(); closeModal(); render(); toast("Tâche enregistrée"); } catch (err) { toast(err.message); }
   });
   bindPeople(t);
+  $("#k-st").addEventListener("change", (e) => { e.target.className = `st-select chip st-${e.target.value}`; });
   $("#k-rec-on").addEventListener("change", (e) => { $("#k-rec-opts").hidden = !e.target.checked; });
   $("#k-rec").addEventListener("change", (e) => { $("#k-rec-n-wrap").hidden = e.target.value !== "jours"; });
   $("#k-del")?.addEventListener("click", async () => {
@@ -1756,10 +1752,10 @@ function viewDashboard() {
   const row = (i) => `<div class="urg" data-kind="${i.kind}" data-id="${esc(i.id)}">
       ${dayPill(i.date)}
       <div class="urg-body task-body" tabindex="0"><div class="tk-main"><div class="tk-head"><div class="task-title">${i.num ? `<span class="tk-num">${esc(i.num)}</span>` : ""}${esc(i.title)}</div>${i.item && hasTeam() ? `<div class="tk-people">${respChips(i.item)}</div>` : ""}</div>
-        <div class="tk-chips"><span class="chip k-${i.kind}">${label[i.kind]}</span>${i.st ? `<span class="chip st-${esc(i.st)}">${esc(KSTATUS[i.st] || i.st)}</span>` : ""}${(i.sub || "").split(" · ").filter(Boolean).map((x) => `<span class="chip ${x === "Priorité haute" ? "chip-hi" : ""}">${esc(x)}</span>`).join("")}</div>
+        <div class="tk-chips"><span class="chip k-${i.kind}">${label[i.kind]}</span>${i.st ? `<span class="chip st-${esc(i.st)}">${esc(KSTATUS[i.st] || i.st)}</span>` : i.kind === "pay" && i.item ? payChip(i.item) : ""}${(i.sub || "").split(" · ").filter(Boolean).map((x) => `<span class="chip ${x === "Priorité haute" ? "chip-hi" : ""}">${esc(x)}</span>`).join("")}</div>
         </div>
         ${sideDate(i.date)}</div>
-      ${i.kind === "task" && can("taches", "edit") ? `<button class="btn small" data-done="${esc(i.id)}">Fait</button>` : i.kind === "pay" && can("renouv", "edit") ? `<button class="btn small" data-paid="${esc(i.id)}">Clôturer</button>` : i.kind === "task" || i.kind === "pay" ? "" : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
+      ${i.kind === "task" || i.kind === "pay" ? "" : i.kind === "task" || i.kind === "pay" ? "" : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
     </div>`;
   const block = (title, list, cls) => list.length ? `<section class="dash-sec ${cls}"><h2>${title} <span class="muted">${list.length}</span></h2>${list.map(row).join("")}</section>` : "";
   const d = new Date(); const dateTxt = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -1897,6 +1893,13 @@ function renewalWhen(r) {
   const d = daysUntil(r.renewal_date);
   return d < 0 ? `en retard de ${-d} jour${d < -1 ? "s" : ""}` : d === 0 ? "aujourd'hui" : `le ${MBInvoice.fmtDate(r.renewal_date)} (dans ${d} jour${d > 1 ? "s" : ""})`;
 }
+// Statut d'un paiement récurrent (déduit des dates), affiché comme celui des tâches
+function payStatus(r) {
+  if (!r.active) return ["annule", "En pause"];
+  if (r.acked_for === r.renewal_date) return ["fait", "Clôturé"];
+  return daysUntil(r.renewal_date) <= (r.remind_days ?? 15) ? ["attente_confirmation", "À payer"] : ["a_faire", "Prévu"];
+}
+const payChip = (r) => { const [k, l] = payStatus(r); return `<span class="chip st-${k}">${l}</span>`; };
 async function markRenewed(id) {
   const r = (S.data.renewals || []).find((x) => x.id === id); if (!r) return;
   try { const x = await api("renewal.renewed", { id }); await refresh(); render(); toast(r.auto_renew ? "Noté : plus de rappel jusqu'à la prochaine échéance" : `Noté. Prochaine échéance : ${MBInvoice.fmtDate(x.renewal.renewal_date)}`); } catch (e) { toast(e.message); }
@@ -1914,10 +1917,10 @@ function viewRenewals() {
       return `<div class="urg pay-card" data-id="${esc(r.id)}">
       ${r.active ? dayPill(r.renewal_date) : `<span class="pill p-later">Pause</span>`}
       <div class="task-body" tabindex="0"><div class="tk-main"><div class="tk-head"><div class="task-title"><span class="tk-num">${esc(r.number)}</span>${esc(r.name)}</div>${hasTeam() ? `<div class="tk-people">${respChips(r)}</div>` : ""}</div>
-        <div class="tk-chips">${chips.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+        <div class="tk-chips">${payChip(r)}${chips.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
         </div>
         ${sideDate(r.renewal_date, `<div class="tk-rem">🔔 ${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</div>`)}</div>
-      ${r.active && d <= r.remind_days && r.acked_for !== r.renewal_date ? `<button class="btn small" data-paid="${esc(r.id)}">Clôturer</button>` : ""}</div>`; }).join("")}
+      </div>`; }).join("")}
     </div>` : "").join("")}
   ${!all.length ? `<div class="card empty">Rien pour l'instant.</div>` : ""}`;
   bindScope();
@@ -1927,7 +1930,8 @@ function viewRenewals() {
 }
 function renewalModal(r) {
   r = r || { name: "", kind: "domaine", provider: "", renewal_date: "", period_months: 12, auto_renew: true, remind_days: 15, active: true };
-  openModal(`${creatorHead(r, r.id ? esc(r.number) + " · " + esc(r.name) : "Nouveau paiement récurrent")}
+  const canClose = r.id && r.active && r.acked_for !== r.renewal_date && can("renouv", "edit");
+  openModal(`${creatorHead(r, r.id ? esc(r.number) + " · " + esc(r.name) : "Nouveau paiement récurrent", r.id ? `${payChip(r)}${canClose ? `<button class="btn small" type="button" id="r-close">Clôturer</button>` : ""}` : "")}
     <form id="rf" class="grid">
       <div><label for="r-name">Nom (domaine, serveur, abonnement…)</label><input id="r-name" required value="${esc(r.name)}"></div>
       <div class="grid g3"><div><label for="r-kind">Type</label><select id="r-kind">${Object.entries(RKIND).map(([k, l]) => `<option value="${k}" ${k === r.kind ? "selected" : ""}>${l}</option>`).join("")}</select></div>
@@ -1952,6 +1956,7 @@ function renewalModal(r) {
     try { await api("renewal.save", { renewal }); await refresh(); closeModal(); render(); toast("Enregistré"); } catch (err) { toast(err.message); }
   });
   bindPeople(r);
+  $("#r-close")?.addEventListener("click", async () => { closeModal(); await markRenewed(r.id); });
   $("#r-del")?.addEventListener("click", async () => {
     try { await api("renewal.delete", { id: r.id }); await refresh(); closeModal(); render(); toast("Supprimé"); } catch (err) { toast(err.message); }
   });
