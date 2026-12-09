@@ -1,0 +1,71 @@
+#!/bin/bash
+# crm-depot — porte d'envoi de Claude vers la Data Base du CRM Minebeat
+# Tout ce qui passe par ici est signé « Claude (pour Hamed) » et appartient à Hamed.
+# Cette commande ne peut rien supprimer.
+#
+# La clé secrète est lue dans ~/.minebeat/claude-key (créée par Hamed depuis le CRM : Data Base › Clé de Claude).
+# Elle n'est jamais affichée.
+#
+# Utilisation :
+#   crm-depot liste                                   toutes les data bases
+#   crm-depot liste DB-0001                           contenu d'une data base
+#   crm-depot creer-db "Nom" "Projet" ["description"] crée une data base (projet = nom de l'onglet Projets)
+#   crm-depot dossier DB-0001 "Dossier/Sous-dossier"  crée les dossiers manquants
+#   crm-depot envoyer DB-0001 "Dossier/Sous-dossier" fichier.pdf ["note"]
+#        envoie le fichier (50 Mo max) ; même nom dans le même dossier = nouvelle version
+#        mettre "" comme dossier pour la racine de la data base
+
+set -euo pipefail
+API="https://biczvioerdpxrmftkkfw.supabase.co/functions/v1/facturation"
+KEYFILE="${MINEBEAT_CLAUDE_KEYFILE:-$HOME/.minebeat/claude-key}"
+
+die() { echo "Erreur : $*" >&2; exit 1; }
+[ -f "$KEYFILE" ] || die "clé introuvable ($KEYFILE). Hamed la crée dans le CRM : Data Base › Clé de Claude."
+KEY="$(tr -d ' \n\r\t' < "$KEYFILE")"
+
+# Texte → chaîne JSON (guillemets, barres obliques inverses, retours à la ligne, tabulations)
+js() { local s="$1"; s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"; printf '"%s"' "$s"; }
+
+call() {
+  local out code
+  out="$(curl -sS -w $'\n%{http_code}' -X POST "$API" -H "content-type: application/json" -H "x-claude-key: $KEY" --data-binary "$1")" || die "pas de connexion au CRM"
+  code="${out##*$'\n'}"; out="${out%$'\n'*}"
+  if [ "$code" != "200" ]; then
+    local msg; msg="$(printf '%s' "$out" | sed -n 's/.*"error":"\([^"]*\)".*/\1/p')"
+    die "${msg:-réponse $code du CRM}"
+  fi
+  printf '%s' "$out"
+}
+field() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\{0,1\}\([^\",}]*\)\"\{0,1\}.*/\1/p" | head -1; }
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  liste)
+    if [ $# -ge 1 ]; then call "{\"action\":\"claude.list\",\"database\":$(js "$1")}"; else call '{"action":"claude.list"}'; fi
+    echo ;;
+  creer-db)
+    [ $# -ge 2 ] || die 'usage : crm-depot creer-db "Nom" "Projet" ["description"]'
+    call "{\"action\":\"claude.db.create\",\"name\":$(js "$1"),\"project\":$(js "$2"),\"description\":$(js "${3:-}")}"
+    echo ;;
+  dossier)
+    [ $# -ge 2 ] || die 'usage : crm-depot dossier DB-0001 "Dossier/Sous-dossier"'
+    call "{\"action\":\"claude.folder\",\"database\":$(js "$1"),\"path\":$(js "$2")}"
+    echo ;;
+  envoyer)
+    [ $# -ge 3 ] || die 'usage : crm-depot envoyer DB-0001 "Dossier" fichier ["note"]'
+    db="$1"; folder="$2"; file="$3"; note="${4:-}"
+    [ -f "$file" ] || die "fichier introuvable : $file"
+    size="$(stat -f%z "$file" 2>/dev/null || stat -c%s "$file")"
+    [ "$size" -le 52428800 ] || die "le fichier dépasse 50 Mo"
+    mime="$(file --mime-type -b "$file" 2>/dev/null || echo application/octet-stream)"
+    name="$(basename "$file")"
+    r="$(call "{\"action\":\"claude.upload.start\",\"database\":$(js "$db"),\"folder\":$(js "$folder"),\"name\":$(js "$name"),\"size\":$size,\"mime\":$(js "$mime"),\"note\":$(js "$note")}")"
+    vid="$(field "$r" version_id)"; url="$(field "$r" upload_url)"; url="${url//\\u0026/&}"
+    [ -n "$vid" ] && [ -n "$url" ] || die "réponse inattendue du CRM"
+    code="$(curl -sS -o /dev/null -w '%{http_code}' -X PUT "$url" -H "content-type: $mime" -H "x-upsert: false" --data-binary @"$file")" || code=0
+    [ "$code" -ge 200 ] && [ "$code" -lt 300 ] || echo "Attention : l'envoi du fichier a échoué (code $code)." >&2
+    call "{\"action\":\"claude.upload.done\",\"version_id\":$(js "$vid")}"
+    echo ;;
+  *)
+    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

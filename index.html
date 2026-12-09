@@ -1811,7 +1811,7 @@ function viewDatabases() {
   const match = (p) => !S.dbProj || (p || "").toLowerCase() === S.dbProj.toLowerCase();
   const list = all.filter((d) => match(d.project)), shared = sharedAll.filter((x) => match(x.database.project));
   $("#main").innerHTML = `
-  <div class="pagehead"><div><h1>Data Base</h1><div class="sub">${plural(list.length, "data base", "data bases")}${shared.length ? ` · ${plural(shared.length, "élément partagé", "éléments partagés")} avec toi` : ""}</div></div><button class="btn" id="new-db">+ Nouvelle data base</button></div>
+  <div class="pagehead"><div><h1>Data Base</h1><div class="sub">${plural(list.length, "data base", "data bases")}${shared.length ? ` · ${plural(shared.length, "élément partagé", "éléments partagés")} avec toi` : ""}</div></div><div class="flex" style="gap:8px">${isSuper() ? `<button class="btn ghost" id="claude-key" type="button">Clé de Claude</button>` : ""}<button class="btn" id="new-db">+ Nouvelle data base</button></div></div>
   <div class="card filters flex"><select id="db-proj" style="max-width:320px"><option value="">Tous les projets</option>${projectNames().map((n) => `<option ${n.toLowerCase() === S.dbProj.toLowerCase() ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
   ${list.length ? `<div class="db-grid">${list.map((d) => `
     <article class="db-card" data-id="${esc(d.id)}" tabindex="0">
@@ -1826,6 +1826,7 @@ function viewDatabases() {
       ${x.item.owner_id ? `<span class="creator" title="Partagé par ${esc(personName(x.item.owner_id))}">${avatar(x.item.owner_id)}</span>` : ""}</div>`).join("")}</div>` : ""}`;
   $("#db-proj").addEventListener("change", (e) => { S.dbProj = e.target.value; viewDatabases(); });
   $("#new-db").addEventListener("click", () => dbModal(null));
+  $("#claude-key")?.addEventListener("click", claudeKeyModal);
   document.querySelectorAll(".db-card").forEach((c) => {
     const go = () => { S.dbOpen = c.dataset.id; S.dbFolder = null; S.dbSearch = ""; viewDatabases(); window.scrollTo(0, 0); };
     c.addEventListener("click", go); c.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
@@ -1985,6 +1986,25 @@ function dbAccessPane(body, databaseId, it, x, reopen, done) {
     });
     if (missing) return toast(`Pour ${missing.name || missing.email} : choisis « ${it ? "ce dossier et tout ce qu'il contient" : "toute la data base"} » ou « uniquement ${it ? "ce dossier" : "la racine"} »`);
     try { await api("db.access.save", { database_id: databaseId, item_id: it?.id || null, grants }); toast("Accès enregistrés"); done && done(); reopen(); } catch (err) { toast(err.message); }
+  });
+}
+// Clé de la porte d'envoi de Claude (Hamed seulement) : montrée une seule fois, à enregistrer sur le Mac
+async function claudeKeyModal() {
+  openModal(`<div class="card empty">Chargement…</div>`);
+  let st; try { st = await api("claude.key.status", {}); } catch (err) { closeModal(); return toast(err.message); }
+  openModal(`<h2>Clé de Claude</h2>
+    <p style="margin-top:0">Cette clé ouvre la porte d'envoi réservée à Claude : déposer des fichiers (50 Mo max), créer des data bases et des dossiers, toujours signés « Claude (pour Hamed) ». Elle ne permet rien de supprimer.</p>
+    <p class="muted">${st.active ? `Une clé est active depuis le ${fmtDT(st.created_at)}. En créer une nouvelle arrête l'ancienne.` : "Aucune clé pour l'instant."}</p>
+    <div id="ck-out"></div>
+    <div class="row-actions" style="margin:12px 0 0"><button class="btn" id="ck-new" type="button">${st.active ? "Remplacer la clé" : "Créer la clé"}</button><button class="btn ghost" type="button" data-close>Fermer</button></div>`);
+  $("#ck-new").addEventListener("click", async () => {
+    if (st.active && !await confirmBox("Remplacer la clé de Claude ? L'ancienne ne marchera plus : il faudra refaire la commande sur le Mac.", { yes: "Oui, remplacer" })) return claudeKeyModal();
+    let r; try { r = await api("claude.key.new", {}); } catch (err) { return toast(err.message); }
+    const cmd = `mkdir -p ~/.minebeat && printf '%s' '${r.key}' > ~/.minebeat/claude-key && chmod 600 ~/.minebeat/claude-key && echo "Clé enregistrée"`;
+    if (!$("#ck-out")) await claudeKeyModal();
+    $("#ck-out").innerHTML = `<div class="card" style="background:#fffbea;border-color:#f0d98a"><b>La clé ne sera plus jamais affichée.</b> Sur ton Mac, ouvre l'app Terminal, colle cette commande et appuie sur Entrée : elle range la clé dans un fichier que toi seul peux lire.<pre class="code" style="white-space:pre-wrap;word-break:break-all;margin:10px 0">${esc(cmd)}</pre><button class="btn" id="ck-copy" type="button">Copier la commande</button><p class="muted" style="margin:10px 0 0">Ne la colle pas dans une conversation : Claude n'a pas besoin de la voir, la commande crm-depot la lit toute seule.</p></div>`;
+    $("#ck-new").remove();
+    $("#ck-copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(cmd); toast("Commande copiée"); } catch { toast("Sélectionne la commande et copie-la"); } });
   });
 }
 function dbNameModal(title, value, onSave) {
