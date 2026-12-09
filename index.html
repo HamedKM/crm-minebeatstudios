@@ -673,6 +673,7 @@ const isSuper = () => S.data?.me?.role === "superadmin";
 function can(tab, op = "read") {
   if (!S.data?.me || isSuper()) return true;
   if (tab === "team") return false;
+  if (tab === "accueil" && op === "read") return true; // chacun a son tableau de bord
   const p = (S.data.me.permissions || {})[tab] || {};
   return op === "read" ? !!(p.read || p.create || p.edit || p.delete) : !!p[op];
 }
@@ -846,7 +847,7 @@ function accountModal() {
 }
 
 // ---------- Team (superadmin) ----------
-const TEAM_TABS = MENU_ROWS.flat().filter((k) => k !== "team");
+const TEAM_TABS = MENU_ROWS.flat().filter((k) => k !== "team" && k !== "accueil");
 const OPS = [["read", "Consulter uniquement"], ["create", "Créer"], ["edit", "Modifier"], ["delete", "Supprimer"]];
 const inviteUrl = (tok) => `${location.origin && location.origin !== "null" ? location.origin + location.pathname : "https://crm.minebeatstudios.com/"}#invite=${tok}`;
 function permSummary(p) {
@@ -1581,7 +1582,7 @@ function viewDashboard() {
   const row = (i) => `<div class="urg" data-kind="${i.kind}" data-id="${esc(i.id)}">
       ${pill(i.d)}
       <div class="urg-body" tabindex="0"><div class="urg-title">${esc(i.title)}</div><div class="muted urg-sub"><span class="k k-${i.kind}">${label[i.kind]}</span>${i.sub ? esc(i.sub) + " · " : ""}${inDays(i.date)} (${MBInvoice.fmtDate(i.date)})</div></div>
-      ${i.kind === "task" ? `<button class="btn small" data-done="${esc(i.id)}">Fait</button>` : i.kind === "pay" ? `<button class="btn small" data-paid="${esc(i.id)}">Clôturer</button>` : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
+      ${i.kind === "task" && can("taches", "edit") ? `<button class="btn small" data-done="${esc(i.id)}">Fait</button>` : i.kind === "pay" && can("renouv", "edit") ? `<button class="btn small" data-paid="${esc(i.id)}">Clôturer</button>` : i.kind === "task" || i.kind === "pay" ? "" : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
     </div>`;
   const block = (title, list, cls) => list.length ? `<section class="dash-sec ${cls}"><h2>${title} <span class="muted">${list.length}</span></h2>${list.map(row).join("")}</section>` : "";
   const d = new Date(); const dateTxt = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -1591,8 +1592,8 @@ function viewDashboard() {
     <div class="kpi ${late.length ? "k-red" : ""}"><b>${late.length}</b><span>En retard</span></div>
     <div class="kpi ${today.length ? "k-orange" : ""}"><b>${today.length}</b><span>Aujourd'hui</span></div>
     <div class="kpi"><b>${week.length}</b><span>Dans les 7 jours</span></div>
-    <div class="kpi ${openCalls.length ? "k-green" : ""}"><b>${openCalls.length}</b><span>Appels ouverts</span></div>
-    <div class="kpi"><b>${unpaid.length}</b><span>Factures non payées${unpaid.length ? `<br><small>${Object.entries(unpaidByCur).map(([c, v]) => esc(MBInvoice.money(v, c))).join(" · ")}</small>` : ""}</span></div>
+    ${can("veilles") ? `<div class="kpi ${openCalls.length ? "k-green" : ""}"><b>${openCalls.length}</b><span>Appels ouverts</span></div>` : ""}
+    ${can("factures") ? `<div class="kpi"><b>${unpaid.length}</b><span>Factures non payées${unpaid.length ? `<br><small>${Object.entries(unpaidByCur).map(([c, v]) => esc(MBInvoice.money(v, c))).join(" · ")}</small>` : ""}</span></div>` : ""}
   </div>
   ${!items.length ? `<div class="card empty">Rien d'urgent dans les 30 prochains jours.</div>` : ""}
   ${block("En retard", late, "s-late")}
@@ -1606,6 +1607,7 @@ function viewDashboard() {
   document.querySelectorAll("#main [data-paid]").forEach((b) => b.addEventListener("click", () => markRenewed(b.dataset.paid)));
   document.querySelectorAll(".urg-body, [data-open]").forEach((el) => {
     const go = () => { const u = el.closest(".urg"); const id = u.dataset.id;
+      if (!can({ task: "taches", pay: "renouv", doc: "docs", watch: "veilles" }[u.dataset.kind])) return;
       if (u.dataset.kind === "task") { S.tab = "taches"; render(); taskModal((S.data.tasks || []).find((t) => t.id === id)); }
       else if (u.dataset.kind === "pay") { S.tab = "renouv"; render(); renewalModal((S.data.renewals || []).find((r) => r.id === id)); }
       else if (u.dataset.kind === "doc") { S.tab = "docs"; render(); docModal((S.data.docs || []).find((x) => x.id === id)); }
