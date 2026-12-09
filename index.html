@@ -142,9 +142,20 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .notes{display:grid;gap:10px}.note{border-left:3px solid #c8d4e8;padding:2px 0 2px 10px}.pre{white-space:pre-wrap}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .grp{font-size:15px;margin:18px 0 8px}.tasks{display:grid;gap:6px}
-.task{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.task{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .task input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--blue)}
-.task-body{flex:1;cursor:pointer}.task-title{font-weight:600}.task-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:2px}
+.task-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:2px}
+.task-body{flex:1;cursor:pointer;display:flex;gap:16px;align-items:flex-start;min-width:0}.tk-main{flex:1;min-width:0}
+.task-title{font-weight:600;line-height:1.35}.tk-num{color:var(--mut);font-weight:400;font-size:12.5px;margin-left:4px}
+.tk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;font-size:12px;line-height:1;padding:4px 9px;border-radius:999px;background:#eef1f6;color:#4b5565;font-weight:500}
+.chip-hi{background:#fdecea;color:var(--bad)}.chip-blue{background:#eaf0fa;color:var(--blue)}
+.tk-people{margin-top:8px;font-size:12.5px;color:var(--mut)}
+.tk-side{flex:0 0 auto;text-align:right;min-width:120px}
+.tk-date b{display:block;font-size:14px;font-weight:600;color:var(--ink)}.tk-date span{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+.tk-date.late b,.tk-date.late span{color:var(--bad)}.tk-date.soon span{color:#b7791f;font-weight:600}
+.tk-rem{font-size:12px;color:var(--mut);margin-top:6px;white-space:nowrap}
+.task .t-check{margin-top:10px}.task .pill,.urg .pill{align-self:flex-start}.pill.p-none{visibility:hidden}.tasks .urg{margin-bottom:0}.pay-card{cursor:pointer}.urg{align-items:flex-start;padding:14px 16px;gap:14px}.urg>.btn{align-self:center}.urg .task-body{cursor:pointer}.chip.k-task{background:#eaf0fa;color:var(--blue)}.chip.k-pay{background:#fdecea;color:#a23a2e}.chip.k-watch{background:#e3f4ea;color:var(--ok)}.chip.k-doc{background:#f1ecfa;color:#6b46c1}
 .task.done .task-title{text-decoration:line-through;color:var(--mut)}.late{color:var(--bad);font-weight:600}
 .grp-done{margin-top:18px}.grp-done summary{cursor:pointer;color:var(--mut);margin-bottom:8px}
 .pw-wrap{position:relative}.pw-wrap input{padding-right:46px}
@@ -171,7 +182,7 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .k-pay{background:#fdecea;color:#a23a2e}.k-watch{background:#e3f4ea;color:var(--ok)}.k-task{background:#eaf0fa;color:var(--blue)}
 .pill{flex:none;min-width:58px;text-align:center;font-weight:800;font-size:14px;padding:8px 6px;border-radius:10px;font-variant-numeric:tabular-nums}
 .p-late{background:var(--bad);color:#fff}.p-today{background:var(--warn);color:#fff}.p-soon{background:#fdf3e0;color:var(--warn)}.p-week{background:#eaf0fa;color:var(--blue)}.p-later{background:#f2f4f8;color:#6b7380}
-@media(max-width:600px){.urg{flex-wrap:wrap}.urg .btn{margin-left:72px}}
+
 .tag.ps-a_jour{background:#e3f4ea;color:var(--ok)}.tag.ps-a_mettre_a_jour{background:#fdf3e0;color:var(--warn)}.tag.ps-archive,.tag.ds-archive{background:#f3f3f3;color:#888}
 .tag.ds-en_veille{background:#eef1f6}.tag.ds-pertinent{background:#fdecea;color:var(--bad)}.tag.ds-traite{background:#e3f4ea;color:var(--ok)}
 .pdfpath{font-size:12.5px;color:var(--mut)}.pdfpath code{font-size:12px;color:#3b4350;word-break:break-all}
@@ -297,8 +308,8 @@ table.list a{color:var(--blue);font-weight:600;text-decoration:none}table.list a
   .quick{flex-wrap:wrap}.quick #quick-t{flex:1 1 100%!important}.quick #quick-d{flex:1 1 auto!important}
   .kpis{grid-template-columns:1fr 1fr!important;gap:8px}
   .kpi b{font-size:24px}
-  .urg{gap:10px;padding:10px 12px}.urg .btn{margin-left:auto}
-  .task{padding:10px 12px}
+  .urg{gap:10px;padding:12px;flex-wrap:wrap}.urg>.btn{flex:1 1 100%;margin-left:60px!important}.urg .task-body{flex:1 1 0;min-width:0}.urg>.btn{margin-left:auto}.task .pill,.urg .pill{min-width:50px;font-size:13px;padding:6px 4px}.pill.p-none{display:none}
+  .task{padding:12px}.task-body{flex-direction:column;gap:6px}.tk-main{width:100%}.tk-side{text-align:left;min-width:0;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.tk-date b,.tk-date span{display:inline}.tk-date span{margin-left:6px}.tk-rem{margin-top:0}
   .who{gap:3px}
   table.list{display:block;border:0;background:none;overflow:visible}
   table.list thead{display:none}
@@ -1597,15 +1608,28 @@ const isOpenTask = (t) => t.status === "a_faire" || t.status === "en_cours";
 // À traiter maintenant : en retard, pour aujourd'hui, ou dont le rappel est passé
 const dueTasks = () => scopedTasks().filter((t) => isOpenTask(t) && ((t.due_date && t.due_date <= isoToday()) || (t.remind_at && new Date(t.remind_at) <= new Date())));
 const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+// Pastille de délai (J-7, Auj., +2 j) et colonne date, communes aux Tâches, Paiements et Tableau de bord
+const dayPill = (date) => { if (!date) return `<span class="pill p-none"></span>`; const d = daysUntil(date); return `<span class="pill ${d < 0 ? "p-late" : d === 0 ? "p-today" : d <= 3 ? "p-soon" : d <= 7 ? "p-week" : "p-later"}">${d < 0 ? `+${-d} j` : d === 0 ? "Auj." : `J-${d}`}</span>`; };
+const sideDate = (date, extra = "") => { if (!date && !extra) return ""; const d = date ? daysUntil(date) : 0; return `<div class="tk-side">${date ? `<div class="tk-date ${d < 0 ? "late" : d <= 3 ? "soon" : ""}"><b>${MBInvoice.fmtDate(date)}</b><span>${inDays(date)}</span></div>` : ""}${extra}</div>`; };
 function taskRow(t) {
-  const late = isOpenTask(t) && t.due_date && t.due_date < isoToday();
-  const remind = t.remind_at ? `Rappel ${fmtDT(t.remind_at)}` : "";
+  const open = isOpenTask(t), late = open && t.due_date && t.due_date < isoToday();
   const topic = t.topic_id ? (S.data.topics || []).find((x) => x.id === t.topic_id) : null;
+  const soon = open && t.due_date && !late && daysUntil(t.due_date) <= 3;
+  // Colonne date : échéance en gros, délai et rappel en petit dessous
+  const rem = t.remind_at ? `<div class="tk-rem" title="Rappel">🔔 ${esc(fmtDT(t.remind_at))}</div>` : "";
+  const chips = [t.project ? `<span class="chip">${esc(t.project)}</span>` : "", t.priority === "haute" ? `<span class="chip chip-hi">Priorité haute</span>` : "",
+    t.status === "en_cours" ? `<span class="chip chip-blue">En cours</span>` : "", t.status === "annule" ? `<span class="chip">Annulée</span>` : "",
+    topic ? `<span class="chip">Consultation ${esc(topic.number)}</span>` : "", t.recurrence ? `<span class="recur-tag" title="Tâche récurrente">↻ ${esc(recurLabel(t))}</span>` : ""].join("");
   return `<div class="task ${t.status === "fait" || t.status === "annule" ? "done" : ""}" data-id="${esc(t.id)}">
     <input type="checkbox" class="t-check" data-id="${esc(t.id)}" ${t.status === "fait" ? "checked" : ""} aria-label="Marquer comme faite" ${t.status === "annule" ? "disabled" : ""}>
+    ${open ? dayPill(t.due_date || (t.remind_at ? toLocalInput(t.remind_at).slice(0, 10) : "")) : ""}
     <div class="task-body" tabindex="0">
-      <div class="task-title">${esc(t.title)} <span class="muted" style="font-weight:400">${esc(t.number)}</span>${t.recurrence ? ` <span class="recur-tag" title="Tâche récurrente">↻ ${esc(recurLabel(t))}</span>` : ""}</div>
-      <div class="muted task-meta">${t.due_date ? `<span class="${late ? "late" : daysUntil(t.due_date) <= 3 && isOpenTask(t) ? "soon" : ""}">Échéance ${MBInvoice.fmtDate(t.due_date)}${isOpenTask(t) ? " · " + inDays(t.due_date) : ""}</span>` : ""}${remind ? `<span>${esc(remind)}</span>` : ""}${t.project ? `<span><b>${esc(t.project)}</b></span>` : ""}${topic ? `<span>Consultation ${esc(topic.number)}</span>` : ""}${t.status === "en_cours" ? `<span class="tag emise">En cours</span>` : ""}${t.status === "annule" ? `<span>Annulée</span>` : ""}${t.priority === "haute" ? `<span class="tag q-refuse">Priorité haute</span>` : ""}</div>${hasTeam() ? `<div class="muted task-meta" style="margin-top:4px">${respChips(t)}</div>` : ""}
+      <div class="tk-main">
+        <div class="task-title">${esc(t.title)} <span class="tk-num">${esc(t.number)}</span></div>
+        ${chips ? `<div class="tk-chips">${chips}</div>` : ""}
+        ${hasTeam() ? `<div class="tk-people">${respChips(t)}</div>` : ""}
+      </div>
+      ${open ? sideDate(t.due_date, rem) : t.due_date ? `<div class="tk-side"><div class="tk-date"><b>${MBInvoice.fmtDate(t.due_date)}</b></div></div>` : ""}
     </div></div>`;
 }
 function viewTasks() {
@@ -1722,10 +1746,12 @@ function viewDashboard() {
   const unpaidByCur = unpaid.reduce((m, i) => (m[i.currency] = (m[i.currency] || 0) + Number(i.total_ttc), m), {});
   const openCalls = openWatches();
   const label = { task: "Tâche", pay: "Paiement", watch: "Candidature", doc: "Info" };
-  const pill = (d) => `<span class="pill ${d < 0 ? "p-late" : d === 0 ? "p-today" : d <= 3 ? "p-soon" : d <= 7 ? "p-week" : "p-later"}">${d < 0 ? `+${-d} j` : d === 0 ? "Auj." : `J-${d}`}</span>`;
   const row = (i) => `<div class="urg" data-kind="${i.kind}" data-id="${esc(i.id)}">
-      ${pill(i.d)}
-      <div class="urg-body" tabindex="0"><div class="urg-title">${esc(i.title)}</div><div class="muted urg-sub"><span class="k k-${i.kind}">${label[i.kind]}</span>${i.sub ? esc(i.sub) + " · " : ""}${inDays(i.date)} (${MBInvoice.fmtDate(i.date)})</div>${i.item && hasTeam() ? `<div class="muted urg-sub" style="margin-top:4px">${respChips(i.item)}</div>` : ""}</div>
+      ${dayPill(i.date)}
+      <div class="urg-body task-body" tabindex="0"><div class="tk-main"><div class="task-title">${esc(i.title)}</div>
+        <div class="tk-chips"><span class="chip k-${i.kind}">${label[i.kind]}</span>${(i.sub || "").split(" · ").filter(Boolean).map((x) => `<span class="chip ${x === "Priorité haute" ? "chip-hi" : ""}">${esc(x)}</span>`).join("")}</div>
+        ${i.item && hasTeam() ? `<div class="tk-people">${respChips(i.item)}</div>` : ""}</div>
+        ${sideDate(i.date)}</div>
       ${i.kind === "task" && can("taches", "edit") ? `<button class="btn small" data-done="${esc(i.id)}">Fait</button>` : i.kind === "pay" && can("renouv", "edit") ? `<button class="btn small" data-paid="${esc(i.id)}">Clôturer</button>` : i.kind === "task" || i.kind === "pay" ? "" : `<button class="btn ghost small" data-open="${esc(i.id)}">Voir</button>`}
     </div>`;
   const block = (title, list, cls) => list.length ? `<section class="dash-sec ${cls}"><h2>${title} <span class="muted">${list.length}</span></h2>${list.map(row).join("")}</section>` : "";
@@ -1876,20 +1902,20 @@ function viewRenewals() {
   const per = (m) => m === 1 ? "chaque mois" : m === 12 ? "chaque année" : `tous les ${m} mois`;
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Paiements récurrents</h1></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch(["Tous les paiements", "Mes paiements", "Paiements de l'équipe"])}<button class="btn" id="new-r">+ Ajouter</button></div></div>
-  ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2>
-    <table class="list"><thead><tr><th>Quoi</th><th class="hide-sm">Type</th><th>Échéance</th><th class="hide-sm">Rappel</th><th class="num hide-sm">Montant</th><th></th></tr></thead><tbody>
-    ${list.map((r) => { const d = daysUntil(r.renewal_date); return `<tr class="click" data-id="${esc(r.id)}">
-      <td><b>${esc(r.name)}</b><div class="muted" style="font-size:12.5px">${esc(r.provider || "")}${r.project ? " · " + esc(r.project) : ""} · ${per(r.period_months)}${r.auto_renew ? " · auto" : ""}</div>${hasTeam() ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${respChips(r)}</div>` : ""}</td>
-      <td class="hide-sm">${RKIND[r.kind] || esc(r.kind)}</td>
-      <td style="white-space:nowrap"><span class="${d < 0 ? "late" : d <= r.remind_days ? "soon" : ""}">${MBInvoice.fmtDate(r.renewal_date)}</span><div class="${d < 0 ? "late" : d <= r.remind_days ? "soon" : "muted"}" style="font-size:13px">${inDays(r.renewal_date)}</div></td>
-      <td class="hide-sm">${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</td>
-      <td class="num hide-sm">${r.amount != null ? MBInvoice.money(r.amount, r.currency || "TND") : ""}</td>
-      <td>${r.active && d <= r.remind_days && r.acked_for !== r.renewal_date ? `<button class="btn small" data-paid="${esc(r.id)}">Clôturer</button>` : ""}</td></tr>`; }).join("")}
-    </tbody></table>` : "").join("")}
+  ${groups.map(([label, list]) => list.length ? `<h2 class="grp">${label} <span class="muted">${list.length}</span></h2><div class="tasks">
+    ${list.map((r) => { const d = daysUntil(r.renewal_date); const chips = [RKIND[r.kind] || r.kind, r.provider, r.project, per(r.period_months), r.auto_renew ? "auto" : "", r.amount != null ? MBInvoice.money(r.amount, r.currency || "TND") : ""].filter(Boolean);
+      return `<div class="urg pay-card" data-id="${esc(r.id)}">
+      ${r.active ? dayPill(r.renewal_date) : `<span class="pill p-later">Pause</span>`}
+      <div class="task-body" tabindex="0"><div class="tk-main"><div class="task-title">${esc(r.name)} <span class="tk-num">${esc(r.number)}</span></div>
+        <div class="tk-chips">${chips.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+        ${hasTeam() ? `<div class="tk-people">${respChips(r)}</div>` : ""}</div>
+        ${sideDate(r.renewal_date, `<div class="tk-rem">🔔 ${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</div>`)}</div>
+      ${r.active && d <= r.remind_days && r.acked_for !== r.renewal_date ? `<button class="btn small" data-paid="${esc(r.id)}">Clôturer</button>` : ""}</div>`; }).join("")}
+    </div>` : "").join("")}
   ${!all.length ? `<div class="card empty">Rien pour l'instant.</div>` : ""}`;
   bindScope();
   $("#new-r").addEventListener("click", () => renewalModal(null));
-  document.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", (e) => { if (e.target.closest("[data-paid]")) return; renewalModal(all.find((r) => r.id === tr.dataset.id)); }));
+  document.querySelectorAll(".pay-card").forEach((el) => el.addEventListener("click", (e) => { if (e.target.closest("[data-paid]")) return; renewalModal(all.find((r) => r.id === el.dataset.id)); }));
   document.querySelectorAll("#main [data-paid]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); markRenewed(b.dataset.paid); }));
 }
 function renewalModal(r) {
