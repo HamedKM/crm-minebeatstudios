@@ -167,7 +167,7 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:6px;display:grid;place-items:center}
 .pw-eye:hover{color:var(--blue);background:#eef3fb}
 .badge.ok{background:var(--ok)}.topic.inactive{opacity:.6}.h3{font-size:14px;margin:14px 0 4px}
-.tag.w-ouvert{background:#e3f4ea;color:var(--ok)}.tag.w-annonce{background:#eaf0fa;color:var(--blue)}.tag.w-a_verifier{background:#eef1f6}.tag.w-ferme{background:#f3f3f3;color:#777}.tag.w-postule{background:#efe8fb;color:#6a3fb5}.tag.w-clos{background:#f3f3f3;color:#999}.tag.w-transforme_tache{background:#f3e8fd;color:#8e3fd0}.accw-transforme_tache{border-left-color:#a35ee0}.w-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag.w-ouvert{background:#e3f4ea;color:var(--ok)}.tag.w-annonce{background:#eaf0fa;color:var(--blue)}.tag.w-a_verifier{background:#eef1f6}.tag.w-ferme{background:#f3f3f3;color:#777}.tag.w-postule{background:#efe8fb;color:#6a3fb5}.tag.w-clos{background:#f3f3f3;color:#999}.tag.w-en_attente{background:#fdf1e2;color:#a5651b}.accw-en_attente{border-left-color:#e0a040}.tag.w-annule{background:#fbeaea;color:#a23a2e}.accw-annule{border-left-color:#d9a5a0}.grp-done .topics{margin-top:12px}.tag.w-transforme_tache{background:#f3e8fd;color:#8e3fd0}.accw-transforme_tache{border-left-color:#a35ee0}.w-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tag.r-pret{background:#e3f4ea;color:var(--ok)}.tag.r-presque{background:#fdf3e0;color:var(--warn)}.tag.r-manque{background:#fbe9e7;color:var(--bad)}
 .paybar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 22px;background:#fdecea;border-bottom:1px solid #f3c4bd;font-size:14px}
 .payitem{display:inline-flex;gap:8px;align-items:center;background:#fff;border:1px solid #f3c4bd;border-radius:8px;padding:4px 6px 4px 10px}
@@ -535,7 +535,7 @@ const TKIND = { idee: "Idée", conclusion: "Conclusion", probleme: "Problème à
 const TKIND_SHORT = { idee: "Idée", conclusion: "Conclusion", probleme: "Problème" };
 const TSTATUS = { ouvert: "Ouvert", en_cours: "En cours", resolu: "Résolu", abandonne: "Abandonné" };
 const TPRIO = { basse: "Basse", normale: "Normale", haute: "Haute" };
-const WSTATUS = { a_verifier: "À vérifier", ferme: "Fermé", annonce: "Annoncé", ouvert: "Ouvert", transforme_tache: "Transformé en tâche", postule: "Candidature envoyée", clos: "Clos" };
+const WSTATUS = { a_verifier: "À vérifier", ferme: "Fermé", annonce: "Annoncé", ouvert: "Ouvert", transforme_tache: "Transformé en tâche", postule: "Candidature envoyée", en_attente: "En attente", annule: "Annulé", clos: "Clos" };
 const WREADY = { pret: "Dossier prêt", presque: "Presque prêt", manque: "Il manque des éléments" };
 const PSTATUS = { a_jour: "À jour", a_mettre_a_jour: "À mettre à jour", archive: "Archivé" };
 const DSTATUS = { en_veille: "En veille", pertinent: "Devenu utile", traite: "Traité", archive: "Archivé" };
@@ -1853,7 +1853,7 @@ function urgentItems(horizon) {
     const d = daysUntil(r.renewal_date);
     if (d <= Math.max(horizon, r.remind_days)) out.push({ kind: "pay", id: r.id, d, date: r.renewal_date, title: r.name, num: r.number, sub: [RKIND[r.kind], r.provider].filter(Boolean).join(" · "), item: r });
   }
-  for (const w of (S.data.watches || []).filter((w) => w.active && (w.status === "ouvert" || (w.deadline && daysUntil(w.deadline) <= horizon && !["postule", "clos", "transforme_tache"].includes(w.status))))) {
+  for (const w of (S.data.watches || []).filter((w) => w.active && (w.status === "ouvert" || (w.deadline && daysUntil(w.deadline) <= horizon && !["postule", "clos", "transforme_tache", "en_attente", "annule"].includes(w.status))))) {
     const date = w.deadline || todayISO();
     out.push({ kind: "watch", id: w.id, d: daysUntil(date), date, title: w.name, num: w.number, sub: (w.status === "ouvert" ? "Appel ouvert" : WSTATUS[w.status]) + (w.readiness ? " · " + WREADY[w.readiness] : "") });
   }
@@ -2419,13 +2419,28 @@ function viewWatches() {
   const projs = [...new Set(every.map((w) => w.project).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   if (S.wProj && S.wProj !== "__none" && !projs.includes(S.wProj)) S.wProj = "";
   const all = every.filter((w) => !S.wProj || (S.wProj === "__none" ? !w.project : w.project === S.wProj));
-  const order = { ouvert: 0, transforme_tache: 1, annonce: 2, a_verifier: 3, ferme: 4, postule: 5, clos: 6 };
-  const rows = all.slice().sort((a, b) => (a.active === b.active ? 0 : a.active ? -1 : 1) || (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  const order = { ouvert: 0, transforme_tache: 1, annonce: 2, a_verifier: 3, ferme: 4, postule: 5, en_attente: 6, clos: 7, annule: 8 };
+  const sorted = all.slice().sort((a, b) => (a.active === b.active ? 0 : a.active ? -1 : 1) || (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  // Candidature envoyée ou en attente → liste « En attente » ; annulée ou close → liste masquée, après « En attente »
+  const WAIT = ["postule", "en_attente"], HIDE = ["annule", "clos"];
+  const rows = sorted.filter((w) => !WAIT.includes(w.status) && !HIDE.includes(w.status));
+  const waiting = sorted.filter((w) => WAIT.includes(w.status)), hidden = sorted.filter((w) => HIDE.includes(w.status));
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Veilles</h1><div class="sub">${all.length} veille${all.length > 1 ? "s" : ""}${S.wProj ? ` sur ${every.length}` : ""}</div></div><div class="ph-actions">
     <select id="w-fproj" aria-label="Filtrer par projet" style="width:auto;min-width:190px"><option value="">Tous les projets</option>${projs.map((n) => `<option ${n === S.wProj ? "selected" : ""}>${esc(n)}</option>`).join("")}${every.some((w) => !w.project) ? `<option value="__none" ${S.wProj === "__none" ? "selected" : ""}>Sans projet</option>` : ""}</select>
     <button class="btn" id="new-w">+ Nouvelle veille</button></div></div>
-  ${rows.length ? `<div class="topics">${rows.map((w) => `
+  ${rows.length ? `<div class="topics">${rows.map(watchCard).join("")}</div>` : !all.length ? (S.wProj ? `<div class="card empty">Aucune veille pour ce projet.</div>` : `<div class="card empty">Aucune veille. Dans une conversation, dis par exemple « surveille l'ouverture des candidatures de … pour MineClap ».</div>`) : ""}
+  ${waiting.length ? `<h2 class="grp" style="margin-top:22px">En attente <span class="muted">${waiting.length}</span></h2><div class="topics">${waiting.map(watchCard).join("")}</div>` : ""}
+  ${hidden.length ? `<details class="grp-done" style="margin-top:18px"><summary>Annulées et closes (${hidden.length})</summary><div class="topics">${hidden.map(watchCard).join("")}</div></details>` : ""}`;
+  $("#new-w").addEventListener("click", () => openWatch(null));
+  $("#w-fproj").addEventListener("change", (e) => { S.wProj = e.target.value; viewWatches(); });
+  document.querySelectorAll(".topic[data-id]").forEach((el) => {
+    el.addEventListener("click", () => openWatch(el.dataset.id));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter") openWatch(el.dataset.id); });
+  });
+}
+function watchCard(w) {
+  return `
     <article class="topic click accw-${esc(w.status)} ${w.active ? "" : "inactive"}" data-id="${esc(w.id)}" tabindex="0">
       <div class="topic-top"><span class="tag w-${esc(w.status)}">${WSTATUS[w.status] || esc(w.status)}</span>${w.readiness ? `<span class="tag r-${esc(w.readiness)}">${WREADY[w.readiness]}</span>` : ""}<span class="sp"></span>${w.active ? "" : `<span class="muted" style="font-size:12px">En pause</span>`}</div>
       <h3>${esc(w.name)}</h3>
@@ -2434,13 +2449,7 @@ function viewWatches() {
       ${w.deadline || w.opens_at ? `<div class="date-box">${w.deadline ? `Clôture <b>${MBInvoice.fmtDate(w.deadline)}</b>` : `Ouverture prévue <b>${MBInvoice.fmtDate(w.opens_at)}</b>`}</div>` : ""}
       ${w.status === "transforme_tache" && w.task_id ? (() => { const t = (S.data.tasks || []).find((x) => x.id === w.task_id); return t ? `<div class="muted" style="font-size:13px;margin-top:6px">→ Tâche ${esc(t.number)}${t.status === "annule" ? " (annulée)" : t.status === "fait" ? " (faite)" : ""}</div>` : ""; })() : ""}
       <div class="topic-foot"><span class="num">${esc(w.number)}</span>${w.project ? `<span>${esc(w.project)}</span>` : ""}${w.last_checked_at ? `<span>Vérifiée ${fmtDT(w.last_checked_at)}</span>` : ""}</div>
-    </article>`).join("")}</div>` : S.wProj ? `<div class="card empty">Aucune veille pour ce projet.</div>` : `<div class="card empty">Aucune veille. Dans une conversation, dis par exemple « surveille l'ouverture des candidatures de … pour MineClap ».</div>`}`;
-  $("#new-w").addEventListener("click", () => openWatch(null));
-  $("#w-fproj").addEventListener("change", (e) => { S.wProj = e.target.value; viewWatches(); });
-  document.querySelectorAll(".topic[data-id]").forEach((el) => {
-    el.addEventListener("click", () => openWatch(el.dataset.id));
-    el.addEventListener("keydown", (e) => { if (e.key === "Enter") openWatch(el.dataset.id); });
-  });
+    </article>`;
 }
 // « Transformer en tâche » : seul moyen de créer la tâche d'une veille (fonction serveur « veille-tache »)
 function watchToTaskModal(w) {
@@ -2478,7 +2487,7 @@ async function openWatch(id) {
   $("#main").innerHTML = `
   <div class="detail-head"><button class="btn ghost small" id="w-back">← Retour aux veilles</button>
     <h1 style="margin:0;flex:1">${id ? esc(w.number) + " · " + esc(w.name) : "Nouvelle veille"}</h1>
-    ${id ? `<div class="w-actions"><span class="tag w-${esc(w.status)}">${WSTATUS[w.status] || esc(w.status)}</span>${!["transforme_tache", "postule", "clos"].includes(w.status) && can("veilles", "edit") && can("taches", "create") ? `<button class="btn small" type="button" id="w-totask">Transformer en tâche</button>` : ""}</div>` : ""}</div>
+    ${id ? `<div class="w-actions"><span class="tag w-${esc(w.status)}">${WSTATUS[w.status] || esc(w.status)}</span>${!["transforme_tache", "postule", "clos", "annule"].includes(w.status) && can("veilles", "edit") && can("taches", "create") ? `<button class="btn small" type="button" id="w-totask">Transformer en tâche</button>` : ""}</div>` : ""}</div>
   ${id && task ? `<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span>${w.status === "transforme_tache" ? "Transformée en tâche" : "Tâche liée"} : <a href="#" id="w-task2" style="color:var(--blue);text-decoration:none"><b>${esc(task.number)}</b> · ${esc(task.title)}</a> <span class="chip st-${esc(task.status)}">${esc(KSTATUS[task.status] || task.status)}</span></span>${w.status === "transforme_tache" && task.status === "annule" && can("veilles", "edit") ? `<button class="btn ghost small" type="button" id="w-undo">Remettre la veille en « ${esc(WSTATUS[w.status_before_task] || "Ouvert")} »</button>` : ""}</div>` : ""}
   <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start" id="w-grid">
     <div class="grid">
