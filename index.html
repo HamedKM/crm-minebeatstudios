@@ -1753,11 +1753,14 @@ function viewTasks() {
   // Classement strictement par date (échéance, sinon date du commencement), du plus proche au plus lointain
   const key = (t) => t.due_date || (t.remind_at ? toLocalInput(t.remind_at).slice(0, 10) : "");
   const dated = open.filter(key).sort((a, b) => key(a).localeCompare(key(b)) || (b.priority === "haute") - (a.priority === "haute"));
+  // Aujourd'hui : d'abord ce qui doit être fini aujourd'hui, puis les tâches commencées (avancement en cours),
+  // sur lesquelles il faut avancer un peu chaque jour jusqu'à leur échéance
+  const started = (t) => key(t) > today && inStartZone(t);
   const groups = [
     ["En retard", dated.filter((t) => key(t) < today)],
-    ["Aujourd'hui", dated.filter((t) => key(t) === today)],
-    ["Dans les 7 jours", dated.filter((t) => key(t) > today && daysUntil(key(t)) <= 7)],
-    ["Plus tard", dated.filter((t) => daysUntil(key(t)) > 7)],
+    ["Aujourd'hui", [...dated.filter((t) => key(t) === today), ...dated.filter(started)]],
+    ["Dans les 7 jours", dated.filter((t) => key(t) > today && daysUntil(key(t)) <= 7 && !started(t))],
+    ["Plus tard", dated.filter((t) => daysUntil(key(t)) > 7 && !started(t))],
     ["Sans date", open.filter((t) => !key(t))],
   ];
   const done = all.filter((t) => !isOpenTask(t)).sort((a, b) => (b.done_at || b.updated_at || "").localeCompare(a.done_at || a.updated_at || ""));
@@ -1858,7 +1861,9 @@ function urgentItems(horizon) {
 }
 function viewDashboard() {
   const items = urgentItems(30);
-  const late = items.filter((i) => i.d < 0), today = items.filter((i) => i.d === 0), week = items.filter((i) => i.d > 0 && i.d <= 7), later = items.filter((i) => i.d > 7);
+  // Aujourd'hui : à finir aujourd'hui, puis les tâches commencées (à avancer un peu chaque jour)
+  const startedI = (i) => i.kind === "task" && i.d > 0 && inStartZone(i.item);
+  const late = items.filter((i) => i.d < 0), today = [...items.filter((i) => i.d === 0), ...items.filter(startedI)], week = items.filter((i) => i.d > 0 && i.d <= 7 && !startedI(i)), later = items.filter((i) => i.d > 7 && !startedI(i));
   const unpaid = (S.data.invoices || []).filter((i) => i.status === "emise");
   const unpaidByCur = unpaid.reduce((m, i) => (m[i.currency] = (m[i.currency] || 0) + Number(i.total_ttc), m), {});
   const openCalls = openWatches();
