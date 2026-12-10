@@ -1282,7 +1282,7 @@ async function openEditor(id, presetClient, kind = "facture") {
   <div class="ed-head">
     <button class="btn ghost small" id="back">← ${isQ ? "Devis" : "Factures"}</button>
     <div class="ed-title"><h1>${esc(inv.number || (id ? "Brouillon" : (isQ ? "Nouveau devis" : "Nouvelle facture")))}</h1>
-      ${inv.number ? `<span class="tag ${isQ ? "q-" : ""}${esc(inv.status)}" id="e-tag">${ST[inv.status]}</span>` : ""}</div>
+      </div>
     <span class="ed-dirty" id="e-dirty" hidden>Modifications non enregistrées</span>
     <div class="ed-actions">
       ${!isQ && id ? `<button class="btn danger" id="e-delinv" type="button">Supprimer</button>` : ""}
@@ -1290,6 +1290,8 @@ async function openEditor(id, presetClient, kind = "facture") {
       ${isQ && id ? (inv.invoice_id ? `<button class="btn ghost" id="q-open-inv" type="button">Voir la facture</button>` : `<button class="btn ghost" id="q-convert" type="button">→ Transformer en facture</button>`) : ""}
       <button class="btn ghost" id="e-print" type="button">Imprimer / PDF</button>
       <button class="btn" id="e-save" type="button" ${locked ? "disabled" : ""}>Enregistrer</button>
+      <select id="e-stsel" class="st-select tag ${isQ ? "q-" : ""}${esc(inv.status)}" data-pre="${isQ ? "q-" : ""}" aria-label="Statut" ${locked ? "disabled" : ""}>${stList.map(([k, v]) => `<option value="${k}" ${k === inv.status ? "selected" : ""}>${v}</option>`).join("")}</select>
+      ${id ? creatorChip(inv) : ""}
     </div>
   </div>
   <div class="editor">
@@ -1329,10 +1331,9 @@ async function openEditor(id, presetClient, kind = "facture") {
       </section>
 
       <section class="card ed-sec">
-        <h2><span class="ed-step">3</span>${isQ ? "Statut du devis" : "Statut et paiement"}</h2>
+        <h2><span class="ed-step">3</span>${isQ ? "Numéro du devis" : "Paiement"}</h2>
         <input type="hidden" id="e-status" value="${esc(inv.status)}">
-        <div class="seg" role="radiogroup" aria-label="Statut">${stList.map(([k, v]) => `<button type="button" role="radio" data-st="${k}" class="st-${k} ${k === inv.status ? "on" : ""}" aria-checked="${k === inv.status}">${v}</button>`).join("")}</div>
-        <p class="muted ed-hint">${isQ ? "Le numéro DEVIS-année/000000 est donné à l'enregistrement (sauf en brouillon)." : "Choisis « Payée » puis Enregistrer, ou ajoute un règlement ci-dessous : une facture réglée en entier passe en « Payée » toute seule. Le numéro FACTURE-année/000000 est donné à l'enregistrement (sauf en brouillon)."}</p>
+        <p class="muted ed-hint">${isQ ? "Le numéro DEVIS-année/000000 est donné à l'enregistrement (sauf en brouillon)." : "Choisis « Payée » dans le statut en haut à droite puis Enregistrer, ou ajoute un règlement ci-dessous : une facture réglée en entier passe en « Payée » toute seule. Le numéro FACTURE-année/000000 est donné à l'enregistrement (sauf en brouillon)."}</p>
         ${!isQ && inv.number ? `<div class="ed-pays">
           <h3>Règlements reçus</h3>
           ${(inv.payments || []).length ? inv.payments.map((p) => `<div class="pay-row"><span class="pay-n">#${esc(p.number)}</span><span>${esc(p.mode)}</span><span class="muted">${MBInvoice.fmtDate(p.date)}</span><b>${MBInvoice.money(p.amount, inv.currency)}</b><span class="pay-btns"><button class="btn ghost small" data-editpay="${esc(p.id)}" type="button">Modifier</button><button class="btn danger small" data-delpay="${esc(p.number)}" type="button">Retirer</button></span></div>`).join("") : `<p class="muted" style="margin:0 0 8px">Aucun règlement pour l'instant.</p>`}
@@ -1403,10 +1404,7 @@ async function openEditor(id, presetClient, kind = "facture") {
   markBank();
   document.querySelectorAll(".bank-card").forEach((bt) => bt.addEventListener("click", () => { $("#e-bank").value = bt.dataset.bankId; markBank(); markDirty(); preview(); }));
   $("#e-banknames").addEventListener("click", () => bankNamesModal(() => document.querySelectorAll("[data-bank-name]").forEach((el) => { const b = S.data.banks.find((x) => x.id === el.dataset.bankName); if (b) el.textContent = bankTitle(b); })));
-  document.querySelectorAll(".seg [data-st]").forEach((bt) => bt.addEventListener("click", () => {
-    document.querySelectorAll(".seg [data-st]").forEach((x) => { x.classList.toggle("on", x === bt); x.setAttribute("aria-checked", x === bt); });
-    $("#e-status").value = bt.dataset.st; markDirty(); preview();
-  }));
+  $("#e-stsel").addEventListener("change", (e) => { $("#e-status").value = e.target.value; markDirty(); preview(); });
   $("#e-delinv")?.addEventListener("click", async () => { removeEventListener("resize", preview); await deleteInvoice(inv.id); if (!S.data.invoices.find((x) => x.id === inv.id)) back(); });
 
   $("#back").addEventListener("click", () => { removeEventListener("resize", preview); back(); });
@@ -1582,13 +1580,12 @@ async function openTopic(id) {
   $("#main").innerHTML = `
   <div class="detail-head"><button class="btn ghost small" id="t-back">← Retour aux consultations</button>
     <h1 style="margin:0;flex:1">${id ? esc(t.number) : "Nouvelle consultation"}</h1>
-    ${id ? `<span class="muted">Créée le ${fmtDT(t.created_at)} par ${t.created_by === "claude" ? "Claude" : "toi"}</span>` : ""}</div>
+    <div class="w-actions">${id ? `<span class="muted" style="font-size:13px">Créée le ${fmtDT(t.created_at)}</span>` : ""}${stSel("t-status", TSTATUS, t.status, "t-")}${id ? creatorChip(t) : ""}</div></div>
   <div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start" id="t-grid">
     <form class="card grid" id="tf">
       <div><label for="t-title">Titre</label><input id="t-title" required value="${esc(t.title)}"></div>
-      <div class="grid g4">
+      <div class="grid g3">
         <div><label for="t-kind">Type</label>${sel("t-kind", TKIND, t.kind)}</div>
-        <div><label for="t-status">Statut</label>${sel("t-status", TSTATUS, t.status)}</div>
         <div><label for="t-prio">Priorité</label>${sel("t-prio", TPRIO, t.priority)}</div>
         <div><label for="t-proj">Projet</label>${projectSelect("t-proj", t.project)}</div>
       </div>
@@ -1676,6 +1673,19 @@ function bindPeople(x) {
   box.addEventListener("change", sync); sync();
 }
 // En haut à droite des fiches : la photo de celui qui a créé la tâche / le paiement
+// Menu de statut coloré, en haut à droite à côté de la photo du créateur (même modèle que les tâches, partout)
+const stSel = (id, map, val, pre) => `<select id="${id}" class="st-select tag ${pre}${esc(val)}" data-pre="${pre}" aria-label="Statut">${Object.entries(map).map(([k, l]) => `<option value="${k}" ${k === val ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+document.addEventListener("change", (e) => { const t = e.target; if (t.matches?.("select.st-select[data-pre]")) t.className = `st-select tag ${t.dataset.pre}${t.value}`; });
+// Créateur d'une fiche : membre de l'équipe (owner_id ou e-mail dans created_by), Claude, ou personne
+function creatorChip(x) {
+  const team = (typeof S !== "undefined" && S.data?.team) || [];
+  const cb = String(x.created_by || "").toLowerCase();
+  const m = x.owner_id ? { id: x.owner_id } : team.find((u) => (u.email || "").toLowerCase() === cb);
+  if (m) return `<span class="creator" title="Créé par ${esc(personName(m.id))}">${avatar(m.id, "mid")}<span>${esc(personName(m.id))}</span></span>`;
+  if (cb.startsWith("claude")) return `<span class="creator" title="Créé par Claude"><span class="av mid" style="background:#f1e8fb;color:#7b4bc2">C</span><span>Claude</span></span>`;
+  if (cb === "admin" && meId()) return `<span class="creator" title="Créé par ${esc(personName(meId()))}">${avatar(meId(), "mid")}<span>${esc(personName(meId()))}</span></span>`;
+  return "";
+}
 function creatorHead(x, title, extra = "") {
   const who = x.owner_id || meId();
   return `<div class="modal-head"><h2>${title}</h2><div class="modal-head-r">${extra}${who && hasTeam() ? `<span class="creator" title="Créé par ${esc(personName(who))}">${avatar(who, "mid")}<span>${esc(personName(who))}</span></span>` : ""}</div></div>`;
@@ -2250,10 +2260,9 @@ function viewReports() {
 }
 function reportModal(r) {
   r = r || { title: "", status: "a_jour", tags: [] };
-  openModal(`<h2>${r.id ? esc(r.number) : "Nouveau rapport"}</h2><form id="pf" class="grid">
+  openModal(`<div class="modal-head"><h2>${r.id ? esc(r.number) : "Nouveau rapport"}</h2><div class="modal-head-r">${stSel("p-st", PSTATUS, r.status, "ps-")}${r.id ? creatorChip(r) : ""}</div></div><form id="pf" class="grid">
     <div><label for="p-t">Titre</label><input id="p-t" required value="${esc(r.title)}"></div>
-    <div class="grid g2"><div><label for="p-proj">Projet</label>${projectSelect("p-proj", r.project)}</div>
-      <div><label for="p-st">Statut</label><select id="p-st">${Object.entries(PSTATUS).map(([k, l]) => `<option value="${k}" ${k === r.status ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
+    <div><label for="p-proj">Projet</label>${projectSelect("p-proj", r.project)}</div>
     <div><label for="p-sum">Résumé</label><textarea id="p-sum">${esc(r.summary)}</textarea></div>
     <div class="grid g2"><div><label for="p-fr">Lien version française</label><input id="p-fr" value="${esc(r.url_fr)}"></div>
       <div><label for="p-en">Lien version anglaise</label><input id="p-en" value="${esc(r.url_en)}"></div></div>
@@ -2294,10 +2303,9 @@ function viewDocs() {
 }
 function docModal(d) {
   d = d || { title: "", status: "en_veille", projects: [], tags: [] };
-  openModal(`<h2>${d.id ? esc(d.number) : "Nouvelle information"}</h2><form id="df" class="grid">
+  openModal(`<div class="modal-head"><h2>${d.id ? esc(d.number) : "Nouvelle information"}</h2><div class="modal-head-r">${stSel("d-st", DSTATUS, d.status, "ds-")}${d.id ? creatorChip(d) : ""}</div></div><form id="df" class="grid">
     <div><label for="d-t">Titre</label><input id="d-t" required value="${esc(d.title)}"></div>
-    <div class="grid g3"><div><label for="d-st">Statut</label><select id="d-st">${Object.entries(DSTATUS).map(([k, l]) => `<option value="${k}" ${k === d.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-      <div><label for="d-u">Urgence (0 à 10)</label><input id="d-u" type="number" min="0" max="10" value="${esc(d.urgency ?? "")}"></div>
+    <div class="grid g2"><div><label for="d-u">Urgence (0 à 10)</label><input id="d-u" type="number" min="0" max="10" value="${esc(d.urgency ?? "")}"></div>
       <div><label for="d-ut">Utilité (0 à 10)</label><input id="d-ut" type="number" min="0" max="10" value="${esc(d.utility ?? "")}"></div></div>
     <div><label for="d-sum">Résumé</label><textarea id="d-sum">${esc(d.summary)}</textarea></div>
     <div><label for="d-det">Détails</label><textarea id="d-det">${esc(d.details)}</textarea></div>
@@ -2487,7 +2495,7 @@ async function openWatch(id) {
   $("#main").innerHTML = `
   <div class="detail-head"><button class="btn ghost small" id="w-back">← Retour aux veilles</button>
     <h1 style="margin:0;flex:1">${id ? esc(w.number) + " · " + esc(w.name) : "Nouvelle veille"}</h1>
-    ${id ? `<div class="w-actions"><span class="tag w-${esc(w.status)}">${WSTATUS[w.status] || esc(w.status)}</span>${!["transforme_tache", "postule", "clos", "annule"].includes(w.status) && can("veilles", "edit") && can("taches", "create") ? `<button class="btn small" type="button" id="w-totask">Transformer en tâche</button>` : ""}</div>` : ""}</div>
+    <div class="w-actions">${id && !["transforme_tache", "postule", "clos", "annule"].includes(w.status) && can("veilles", "edit") && can("taches", "create") ? `<button class="btn small" type="button" id="w-totask">Transformer en tâche</button>` : ""}${stSel("w-st", WSTATUS, w.status, "w-")}${id ? creatorChip(w) : ""}</div></div>
   ${id && task ? `<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span>${w.status === "transforme_tache" ? "Transformée en tâche" : "Tâche liée"} : <a href="#" id="w-task2" style="color:var(--blue);text-decoration:none"><b>${esc(task.number)}</b> · ${esc(task.title)}</a> <span class="chip st-${esc(task.status)}">${esc(KSTATUS[task.status] || task.status)}</span></span>${w.status === "transforme_tache" && task.status === "annule" && can("veilles", "edit") ? `<button class="btn ghost small" type="button" id="w-undo">Remettre la veille en « ${esc(WSTATUS[w.status_before_task] || "Ouvert")} »</button>` : ""}</div>` : ""}
   <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start" id="w-grid">
     <div class="grid">
@@ -2502,8 +2510,7 @@ async function openWatch(id) {
           <div><label for="w-proj">Projet</label>${projectSelect("w-proj", w.project)}</div></div>
         <div><label for="w-urls">Pages à surveiller (une adresse par ligne)</label><textarea id="w-urls">${esc((w.urls || []).join("\n"))}</textarea></div>
         <div><label for="w-what">Ce qu'il faut surveiller (critères, éligibilité, ce qui t'intéresse)</label><textarea id="w-what">${esc(w.what_to_watch)}</textarea></div>
-        <div class="grid g3">
-          <div><label for="w-st">Statut</label><select id="w-st">${Object.entries(WSTATUS).map(([k, l]) => `<option value="${k}" ${k === w.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="grid g2">
           <div><label for="w-open">Ouverture prévue</label><input id="w-open" type="date" value="${esc(w.opens_at || "")}"></div>
           <div><label for="w-dl">Date limite</label><input id="w-dl" type="date" value="${esc(w.deadline || "")}"></div>
         </div>
