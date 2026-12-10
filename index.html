@@ -1863,10 +1863,8 @@ function urgentItems(horizon) {
     const d = daysUntil(r.renewal_date);
     if (d <= Math.max(horizon, r.remind_days)) out.push({ kind: "pay", id: r.id, d, date: r.renewal_date, title: r.name, num: r.number, sub: [RKIND[r.kind], r.provider].filter(Boolean).join(" · "), item: r });
   }
-  for (const w of (S.data.watches || []).filter((w) => w.active && (w.status === "ouvert" || (w.deadline && daysUntil(w.deadline) <= horizon && !["postule", "clos", "transforme_tache", "en_attente", "annule"].includes(w.status))))) {
-    const date = w.deadline || todayISO();
-    out.push({ kind: "watch", id: w.id, d: daysUntil(date), date, title: w.name, num: w.number, sub: (w.status === "ouvert" ? "Appel ouvert" : WSTATUS[w.status]) + (w.readiness ? " · " + WREADY[w.readiness] : "") });
-  }
+  // Règle de Hamed : une veille ne figure pas au Tableau de bord ; seule sa tâche (« Transformer en tâche ») y apparaît.
+
   for (const x of (S.data.docs || []).filter((x) => (x.status === "pertinent" || x.status === "en_veille") && x.deadline && daysUntil(x.deadline) <= horizon)) {
     out.push({ kind: "doc", id: x.id, d: daysUntil(x.deadline), date: x.deadline, title: x.title, num: x.number, sub: DSTATUS[x.status] + (x.urgency != null ? ` · urgence ${x.urgency}/10` : "") });
   }
@@ -1879,7 +1877,6 @@ function viewDashboard() {
   const late = items.filter((i) => i.d < 0), today = [...items.filter((i) => i.d === 0), ...items.filter(startedI)], week = items.filter((i) => i.d > 0 && i.d <= 7 && !startedI(i)), later = items.filter((i) => i.d > 7 && !startedI(i));
   const unpaid = (S.data.invoices || []).filter((i) => i.status === "emise");
   const unpaidByCur = unpaid.reduce((m, i) => (m[i.currency] = (m[i.currency] || 0) + Number(i.total_ttc), m), {});
-  const openCalls = openWatches();
   const label = { task: "Tâche", pay: "Paiement", watch: "Candidature", doc: "Info" };
   const row = (i) => `<div class="urg" data-kind="${i.kind}" data-id="${esc(i.id)}">
       ${dayPill(i.date)}
@@ -1897,7 +1894,7 @@ function viewDashboard() {
     <div class="kpi ${late.length ? "k-red" : ""}"><b>${late.length}</b><span>En retard</span></div>
     <div class="kpi ${today.length ? "k-orange" : ""}"><b>${today.length}</b><span>Aujourd'hui</span></div>
     <div class="kpi"><b>${week.length}</b><span>Dans les 7 jours</span></div>
-    ${can("veilles") ? `<div class="kpi ${openCalls.length ? "k-green" : ""}"><b>${openCalls.length}</b><span>Appels ouverts</span></div>` : ""}
+
     ${can("factures") ? `<div class="kpi"><b>${unpaid.length}</b><span>Factures non payées${unpaid.length ? `<br><small>${Object.entries(unpaidByCur).map(([c, v]) => esc(MBInvoice.money(v, c))).join(" · ")}</small>` : ""}</span></div>` : ""}
   </div>
   ${!items.length ? `<div class="card empty">Rien d'urgent dans les 30 prochains jours.</div>` : ""}
