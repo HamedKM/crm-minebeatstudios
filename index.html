@@ -1849,7 +1849,7 @@ function urgentItems(horizon) {
     const d = daysUntil(date);
     if (d <= horizon || started) out.push({ kind: "task", id: t.id, d, date, title: t.title, num: t.number, st: t.status, sub: [t.project, t.priority === "haute" ? "Priorité haute" : ""].filter(Boolean).join(" · "), high: t.priority === "haute", item: t });
   }
-  for (const r of scopedRenewals().filter((r) => r.active)) {
+  for (const r of scopedRenewals().filter((r) => r.active && r.acked_for !== r.renewal_date)) {
     const d = daysUntil(r.renewal_date);
     if (d <= Math.max(horizon, r.remind_days)) out.push({ kind: "pay", id: r.id, d, date: r.renewal_date, title: r.name, num: r.number, sub: [RKIND[r.kind], r.provider].filter(Boolean).join(" · "), item: r });
   }
@@ -2340,13 +2340,16 @@ function payStatus(r) {
 const payChip = (r) => { const [k, l] = payStatus(r); return `<span class="chip st-${k}">${l}</span>`; };
 async function markRenewed(id) {
   const r = (S.data.renewals || []).find((x) => x.id === id); if (!r) return;
-  try { const x = await api("renewal.renewed", { id }); await refresh(); render(); toast(r.auto_renew ? "Noté : plus de rappel jusqu'à la prochaine échéance" : `Noté. Prochaine échéance : ${MBInvoice.fmtDate(x.renewal.renewal_date)}`); } catch (e) { toast(e.message); }
+  try { await api("renewal.renewed", { id }); await refresh(); render(); toast(`${r.number} clôturé`); } catch (e) { toast(e.message); }
 }
 function viewRenewals() {
   const all = scopedRenewals().slice().sort((a, b) => a.renewal_date.localeCompare(b.renewal_date));
   // Classement strictement par date d'échéance
-  const act = all.filter((r) => r.active), dd = (r) => daysUntil(r.renewal_date);
-  const groups = [["En retard", act.filter((r) => dd(r) < 0)], ["Aujourd'hui", act.filter((r) => dd(r) === 0)], ["Dans les 30 jours", act.filter((r) => dd(r) > 0 && dd(r) <= 30)], ["Plus tard", act.filter((r) => dd(r) > 30)], ["En pause", all.filter((r) => !r.active)]];
+  // Chaque échéance est un paiement à part : le jour de l'échéance, la suivante est créée ; une échéance reste à payer tant qu'elle n'est pas clôturée
+  const isClosed = (r) => r.acked_for === r.renewal_date;
+  const act = all.filter((r) => r.active && !isClosed(r)), dd = (r) => daysUntil(r.renewal_date);
+  const closed = all.filter(isClosed).sort((a, b) => b.renewal_date.localeCompare(a.renewal_date));
+  const groups = [["En retard", act.filter((r) => dd(r) < 0)], ["Aujourd'hui", act.filter((r) => dd(r) === 0)], ["Dans les 30 jours", act.filter((r) => dd(r) > 0 && dd(r) <= 30)], ["Plus tard", act.filter((r) => dd(r) > 30)], ["En pause", all.filter((r) => !r.active && !isClosed(r))]];
   const per = (m) => m === 1 ? "chaque mois" : m === 12 ? "chaque année" : `tous les ${m} mois`;
   $("#main").innerHTML = `
   <div class="pagehead"><div><h1>Paiements récurrents</h1></div><div class="flex" style="gap:10px;align-items:center">${scopeSwitch(["Tous les paiements", "Mes paiements", "Paiements de l'équipe"])}<button class="btn" id="new-r">+ Ajouter</button></div></div>
@@ -2360,6 +2363,10 @@ function viewRenewals() {
         ${sideDate(r.renewal_date, `<div class="tk-rem">🔔 ${r.remind_days ? r.remind_days + " j avant" : "le jour même"}</div>`)}</div>
       </div>`; }).join("")}
     </div>` : "").join("")}
+  ${closed.length ? `<details class="grp-done"><summary>Clôturés (${closed.length})</summary><div class="tasks">${closed.slice(0, 100).map((r) => `<div class="urg pay-card" data-id="${esc(r.id)}"><span class="pill p-later">Payé</span>
+      <div class="task-body" tabindex="0"><div class="tk-main"><div class="task-title"><span class="tk-num">${esc(r.number)}</span>${esc(r.name)}</div>
+        <div class="tk-chips">${payChip(r)}${r.amount != null ? `<span class="chip">${esc(MBInvoice.money(r.amount, r.currency || "TND"))}</span>` : ""}</div></div>
+        <div class="tk-side"><div class="tk-date"><b>${MBInvoice.fmtDate(r.renewal_date)}</b></div></div></div></div>`).join("")}</div></details>` : ""}
   ${!all.length ? `<div class="card empty">Rien pour l'instant.</div>` : ""}`;
   bindScope();
   $("#new-r").addEventListener("click", () => renewalModal(null));
@@ -2375,11 +2382,13 @@ function renewalModal(r) {
       <div class="grid g3"><div><label for="r-kind">Type</label><select id="r-kind">${Object.entries(RKIND).map(([k, l]) => `<option value="${k}" ${k === r.kind ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="r-prov">Fournisseur</label><input id="r-prov" value="${esc(r.provider)}"></div>
         <div><label for="r-proj">Projet</label>${projectSelect("r-proj", r.project)}</div></div>
-      <div class="grid g3"><div><label for="r-date">Prochaine échéance</label><input id="r-date" type="date" required value="${esc(r.renewal_date)}"></div>
+      <div class="grid g3"><div><label for="r-date">Échéance</label><input id="r-date" type="date" required value="${esc(r.renewal_date)}"></div>
         <div><label for="r-per">Revient</label><select id="r-per">${[[1, "Chaque mois"], [3, "Tous les 3 mois"], [6, "Tous les 6 mois"], [12, "Chaque année"], [24, "Tous les 2 ans"]].map(([v, l]) => `<option value="${v}" ${v === Number(r.period_months) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div><label for="r-days">Me prévenir (jours avant)</label><input id="r-days" type="number" min="0" max="120" value="${esc(r.remind_days)}"></div></div>
       <div class="grid g2"><div><label for="r-amt">Montant (facultatif)</label><input id="r-amt" type="number" step="0.001" value="${esc(r.amount ?? "")}"></div>
         <div><label for="r-cur">Devise</label><select id="r-cur"><option value="">—</option>${CURS.map((c) => `<option ${c === r.currency ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
+      ${(() => { const nx = r.id && (S.data.renewals || []).find((x) => x.previous_id === r.id), pv = r.previous_id && (S.data.renewals || []).find((x) => x.id === r.previous_id);
+        return nx || pv ? `<p class="muted" style="margin:0;font-size:13.5px">${pv ? `↺ Échéance précédente : <a href="#" data-ren="${esc(pv.id)}">${esc(pv.number)}</a> du ${MBInvoice.fmtDate(pv.renewal_date)} (${pv.acked_for === pv.renewal_date ? "clôturée" : "pas encore clôturée"})` : ""}${pv && nx ? "<br>" : ""}${nx ? `↻ Échéance suivante déjà créée : <a href="#" data-ren="${esc(nx.id)}">${esc(nx.number)}</a> du ${MBInvoice.fmtDate(nx.renewal_date)}` : ""}</p>` : `<p class="muted" style="margin:0;font-size:13.5px">Le jour de l'échéance, payée ou non, le paiement suivant est créé automatiquement.</p>`; })()}
       <label class="check"><input type="checkbox" id="r-auto" ${r.auto_renew ? "checked" : ""}> Clôture automatique à l'échéance (sans attendre ton clic)</label>
       <label class="check"><input type="checkbox" id="r-act" ${r.active ? "checked" : ""}> Actif</label>
       ${peopleBox(r, "paiement")}
@@ -2394,6 +2403,7 @@ function renewalModal(r) {
     try { await api("renewal.save", { renewal }); await refresh(); closeModal(); render(); toast("Enregistré"); } catch (err) { toast(err.message); }
   });
   bindPeople(r);
+  document.querySelectorAll("#modal-body [data-ren]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); renewalModal((S.data.renewals || []).find((x) => x.id === a.dataset.ren)); }));
   $("#r-close")?.addEventListener("click", async () => { closeModal(); await markRenewed(r.id); });
   $("#r-del")?.addEventListener("click", async () => {
     try { await api("renewal.delete", { id: r.id }); await refresh(); closeModal(); render(); toast("Supprimé"); } catch (err) { toast(err.message); }
