@@ -167,7 +167,7 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:6px;display:grid;place-items:center}
 .pw-eye:hover{color:var(--blue);background:#eef3fb}
 .badge.ok{background:var(--ok)}.topic.inactive{opacity:.6}.h3{font-size:14px;margin:14px 0 4px}
-.tag.w-ouvert{background:#e3f4ea;color:var(--ok)}.tag.w-annonce{background:#eaf0fa;color:var(--blue)}.tag.w-a_verifier{background:#eef1f6}.tag.w-ferme{background:#f3f3f3;color:#777}.tag.w-postule{background:#efe8fb;color:#6a3fb5}.tag.w-clos{background:#f3f3f3;color:#999}.wblocks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}.wb{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;min-width:0}.wb>span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:2px}.wb-wide{grid-column:1/-1}.wb-gain{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.wb-todo{color:var(--mut);font-style:italic}.wb-soon{font-size:11.5px;color:#a5501b;font-weight:700}.wb-free{color:var(--ok)}.wb-paid{color:#a5501b}.wb-sub{font-size:12.5px;color:var(--mut)}.tag.w-en_attente{background:#fdf1e2;color:#a5651b}.accw-en_attente{border-left-color:#e0a040}.tag.w-annule{background:#fbeaea;color:#a23a2e}.accw-annule{border-left-color:#d9a5a0}.grp-done .topics{margin-top:12px}.tag.w-transforme_tache{background:#f3e8fd;color:#8e3fd0}.accw-transforme_tache{border-left-color:#a35ee0}.w-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag.w-ouvert{background:#e3f4ea;color:var(--ok)}.tag.w-annonce{background:#eaf0fa;color:var(--blue)}.tag.w-a_verifier{background:#eef1f6}.tag.w-ferme{background:#f3f3f3;color:#777}.tag.w-postule{background:#efe8fb;color:#6a3fb5}.tag.w-clos{background:#f3f3f3;color:#999}.wlist{list-style:none;margin:10px 0 4px;padding:10px 12px;background:#f6f8fb;border:1px solid var(--line);border-radius:10px;display:grid;gap:6px;font-size:13.5px}.wlist li{line-height:1.4}.wlist li>span:first-child{color:var(--mut);font-weight:600}.wb-gain{white-space:pre-line}.wb-todo{color:var(--mut);font-style:italic}.wb-soon{font-size:11.5px;color:#a5501b;font-weight:700}.wb-free{color:var(--ok)}.wb-paid{color:#a5501b}.wb-cond{color:#2f5597}.wb-sub{font-size:12.5px;color:var(--mut)}.tag.w-en_attente{background:#fdf1e2;color:#a5651b}.accw-en_attente{border-left-color:#e0a040}.tag.w-annule{background:#fbeaea;color:#a23a2e}.accw-annule{border-left-color:#d9a5a0}.grp-done .topics{margin-top:12px}.tag.w-transforme_tache{background:#f3e8fd;color:#8e3fd0}.accw-transforme_tache{border-left-color:#a35ee0}.w-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tag.r-pret{background:#e3f4ea;color:var(--ok)}.tag.r-presque{background:#fdf3e0;color:var(--warn)}.tag.r-manque{background:#fbe9e7;color:var(--bad)}
 .paybar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 22px;background:#fdecea;border-bottom:1px solid #f3c4bd;font-size:14px}
 .payitem{display:inline-flex;gap:8px;align-items:center;background:#fff;border:1px solid #f3c4bd;border-radius:8px;padding:4px 6px 4px 10px}
@@ -2426,7 +2426,8 @@ function viewWatches() {
   // Filtre par projet (gardé pendant la session)
   const projs = [...new Set(every.map((w) => w.project).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   if (S.wProj && S.wProj !== "__none" && !projs.includes(S.wProj)) S.wProj = "";
-  const all = every.filter((w) => !S.wProj || (S.wProj === "__none" ? !w.project : w.project === S.wProj));
+  // « Sans paiement » : participation gratuite ou sous conditions (pas payante, pas « à préciser »)
+  const all = every.filter((w) => (!S.wProj || (S.wProj === "__none" ? !w.project : w.project === S.wProj)) && (!S.wFree || w.cost_type === "gratuit" || w.cost_type === "conditions"));
   const order = { ouvert: 0, transforme_tache: 1, annonce: 2, a_verifier: 3, ferme: 4, postule: 5, en_attente: 6, clos: 7, annule: 8 };
   const sorted = all.slice().sort((a, b) => (a.active === b.active ? 0 : a.active ? -1 : 1) || (order[a.status] ?? 9) - (order[b.status] ?? 9));
   // Candidature envoyée ou en attente → liste « En attente » ; annulée ou close → liste masquée, après « En attente »
@@ -2434,14 +2435,16 @@ function viewWatches() {
   const rows = sorted.filter((w) => !WAIT.includes(w.status) && !HIDE.includes(w.status));
   const waiting = sorted.filter((w) => WAIT.includes(w.status)), hidden = sorted.filter((w) => HIDE.includes(w.status));
   $("#main").innerHTML = `
-  <div class="pagehead"><div><h1>Veilles</h1><div class="sub">${all.length} veille${all.length > 1 ? "s" : ""}${S.wProj ? ` sur ${every.length}` : ""}</div></div><div class="ph-actions">
+  <div class="pagehead"><div><h1>Veilles</h1><div class="sub">${all.length} veille${all.length > 1 ? "s" : ""}${S.wProj || S.wFree ? ` sur ${every.length}` : ""}</div></div><div class="ph-actions">
     <select id="w-fproj" aria-label="Filtrer par projet" style="width:auto;min-width:190px"><option value="">Tous les projets</option>${projs.map((n) => `<option ${n === S.wProj ? "selected" : ""}>${esc(n)}</option>`).join("")}${every.some((w) => !w.project) ? `<option value="__none" ${S.wProj === "__none" ? "selected" : ""}>Sans projet</option>` : ""}</select>
+    <select id="w-ffree" aria-label="Filtrer par participation" style="width:auto"><option value="">Toutes les participations</option><option value="1" ${S.wFree ? "selected" : ""}>Sans paiement</option></select>
     <button class="btn" id="new-w">+ Nouvelle veille</button></div></div>
-  ${rows.length ? `<div class="topics">${rows.map(watchCard).join("")}</div>` : !all.length ? (S.wProj ? `<div class="card empty">Aucune veille pour ce projet.</div>` : `<div class="card empty">Aucune veille. Dans une conversation, dis par exemple « surveille l'ouverture des candidatures de … pour MineClap ».</div>`) : ""}
+  ${rows.length ? `<div class="topics">${rows.map(watchCard).join("")}</div>` : !all.length ? (S.wProj || S.wFree ? `<div class="card empty">Aucune veille avec ces filtres.</div>` : `<div class="card empty">Aucune veille. Dans une conversation, dis par exemple « surveille l'ouverture des candidatures de … pour MineClap ».</div>`) : ""}
   ${waiting.length ? `<h2 class="grp" style="margin-top:22px">En attente <span class="muted">${waiting.length}</span></h2><div class="topics">${waiting.map(watchCard).join("")}</div>` : ""}
   ${hidden.length ? `<details class="grp-done" style="margin-top:18px"><summary>Annulées et closes (${hidden.length})</summary><div class="topics">${hidden.map(watchCard).join("")}</div></details>` : ""}`;
   $("#new-w").addEventListener("click", () => openWatch(null));
   $("#w-fproj").addEventListener("change", (e) => { S.wProj = e.target.value; viewWatches(); });
+  $("#w-ffree").addEventListener("change", (e) => { S.wFree = !!e.target.value; viewWatches(); });
   document.querySelectorAll(".topic[data-id]").forEach((el) => {
     el.addEventListener("click", () => openWatch(el.dataset.id));
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") openWatch(el.dataset.id); });
@@ -2453,13 +2456,16 @@ function watchBlocks(w) {
   const d = (x) => x ? `<b>${MBInvoice.fmtDate(x)}</b>${daysUntil(x) >= 0 && daysUntil(x) <= 30 ? ` <span class="wb-soon">${daysUntil(x) === 0 ? "aujourd'hui" : "J-" + daysUntil(x)}</span>` : ""}` : null;
   const open = d(w.opens_at) || (["ouvert", "transforme_tache", "postule", "en_attente"].includes(w.status) ? `<b>Déjà ouvert</b>` : todo);
   const close = d(w.deadline) || todo;
-  const price = w.cost_type === "gratuit" ? `<b class="wb-free">Gratuit</b>` : w.cost_type === "payant" ? `<b class="wb-paid">Payant</b>${w.cost_details ? `<div class="wb-sub">${esc(w.cost_details)}</div>` : ""}` : todo;
-  return `<div class="wblocks">
-    <div class="wb"><span>Ouverture</span>${open}</div>
-    <div class="wb"><span>Clôture</span>${close}</div>
-    <div class="wb wb-wide"><span>Ce qu'on y gagne</span>${w.gain ? `<div class="wb-gain">${esc(w.gain)}</div>` : todo}</div>
-    <div class="wb wb-wide"><span>Prix</span>${price}</div>
-  </div>`;
+  const price = w.cost_type === "gratuit" ? `<b class="wb-free">Gratuite</b>`
+    : w.cost_type === "payant" ? `<b class="wb-paid">${w.cost_details ? esc(w.cost_details) : "Payante"}</b>`
+    : w.cost_type === "conditions" ? `<b class="wb-cond">Sous conditions</b>${w.cost_details ? `<span class="wb-gain"> : ${esc(w.cost_details)}</span>` : ""}` : todo;
+  // Liste dans l'ordre demandé par Hamed
+  return `<ul class="wlist">
+    <li><span>Participation :</span> ${price}</li>
+    <li><span>Ce qu'on y gagne :</span> ${w.gain ? `<span class="wb-gain">${esc(w.gain)}</span>` : todo}</li>
+    <li><span>Ouverture :</span> ${open}</li>
+    <li><span>Clôture :</span> ${close}</li>
+  </ul>`;
 }
 function watchCard(w) {
   return `
@@ -2524,12 +2530,12 @@ async function openWatch(id) {
         <div><label for="w-urls">Pages à surveiller (une adresse par ligne)</label><textarea id="w-urls">${esc((w.urls || []).join("\n"))}</textarea></div>
         <div><label for="w-what">Ce qu'il faut surveiller (critères, éligibilité, ce qui t'intéresse)</label><textarea id="w-what">${esc(w.what_to_watch)}</textarea></div>
         <div class="grid g2">
-          <div><label for="w-open">Ouverture prévue</label><input id="w-open" type="date" value="${esc(w.opens_at || "")}"></div>
-          <div><label for="w-dl">Date limite</label><input id="w-dl" type="date" value="${esc(w.deadline || "")}"></div>
+          <div><label for="w-open">Ouverture</label><input id="w-open" type="date" value="${esc(w.opens_at || "")}"></div>
+          <div><label for="w-dl">Clôture</label><input id="w-dl" type="date" value="${esc(w.deadline || "")}"></div>
         </div>
         <div><label for="w-gain">Ce qu'on y gagne</label><textarea id="w-gain" rows="2" placeholder="Ex. 10 000 € de dotation, scène au festival, accompagnement 6 mois…">${esc(w.gain || "")}</textarea></div>
-        <div class="grid g2"><div><label for="w-cost">Prix</label><select id="w-cost"><option value="">À préciser</option><option value="gratuit" ${w.cost_type === "gratuit" ? "selected" : ""}>Gratuit</option><option value="payant" ${w.cost_type === "payant" ? "selected" : ""}>Payant</option></select></div>
-          <div><label for="w-costd">Montant / conditions (si payant)</label><input id="w-costd" value="${esc(w.cost_details || "")}" placeholder="Ex. 50 € de frais de dossier"></div></div>
+        <div class="grid g2"><div><label for="w-cost">Participation</label><select id="w-cost"><option value="">À préciser</option><option value="gratuit" ${w.cost_type === "gratuit" ? "selected" : ""}>Gratuite</option><option value="payant" ${w.cost_type === "payant" ? "selected" : ""}>Payante</option><option value="conditions" ${w.cost_type === "conditions" ? "selected" : ""}>Sous conditions</option></select></div>
+          <div><label for="w-costd">Coût ou conditions</label><input id="w-costd" value="${esc(w.cost_details || "")}" placeholder="Ex. 50 € de frais de dossier, ou : partager le post sur Instagram"></div></div>
         <label class="check"><input type="checkbox" id="w-act" ${w.active ? "checked" : ""}> Veille active (vérifiée chaque matin)</label>
         ${topic ? `<p class="muted" style="margin:0">Liée à la consultation ${esc(topic.number)} · ${esc(topic.title)}</p>` : ""}
         <div class="row-actions" style="margin:0"><button class="btn" type="submit">Enregistrer</button>${id ? `<button class="btn danger" type="button" id="w-del">Supprimer</button>` : ""}</div>
