@@ -167,7 +167,7 @@ table.list tr.click{cursor:pointer}table.list tr.click:hover td{background:#f7f9
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:6px;display:grid;place-items:center}
 .pw-eye:hover{color:var(--blue);background:#eef3fb}
 .badge.ok{background:var(--ok)}.topic.inactive{opacity:.6}.h3{font-size:14px;margin:14px 0 4px}
-.tag.w-ouvert{background:#e3f4ea;color:var(--ok)}.tag.w-annonce{background:#eaf0fa;color:var(--blue)}.tag.w-a_verifier{background:#eef1f6}.tag.w-ferme{background:#f3f3f3;color:#777}.tag.w-postule{background:#efe8fb;color:#6a3fb5}.tag.w-clos{background:#f3f3f3;color:#999}.tag.w-en_attente{background:#fdf1e2;color:#a5651b}.accw-en_attente{border-left-color:#e0a040}.tag.w-annule{background:#fbeaea;color:#a23a2e}.accw-annule{border-left-color:#d9a5a0}.grp-done .topics{margin-top:12px}.tag.w-transforme_tache{background:#f3e8fd;color:#8e3fd0}.accw-transforme_tache{border-left-color:#a35ee0}.w-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag.w-ouvert{background:#e3f4ea;color:var(--ok)}.tag.w-annonce{background:#eaf0fa;color:var(--blue)}.tag.w-a_verifier{background:#eef1f6}.tag.w-ferme{background:#f3f3f3;color:#777}.tag.w-postule{background:#efe8fb;color:#6a3fb5}.tag.w-clos{background:#f3f3f3;color:#999}.wblocks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}.wb{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;min-width:0}.wb>span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:2px}.wb-wide{grid-column:1/-1}.wb-gain{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.wb-todo{color:var(--mut);font-style:italic}.wb-soon{font-size:11.5px;color:#a5501b;font-weight:700}.wb-free{color:var(--ok)}.wb-paid{color:#a5501b}.wb-sub{font-size:12.5px;color:var(--mut)}.tag.w-en_attente{background:#fdf1e2;color:#a5651b}.accw-en_attente{border-left-color:#e0a040}.tag.w-annule{background:#fbeaea;color:#a23a2e}.accw-annule{border-left-color:#d9a5a0}.grp-done .topics{margin-top:12px}.tag.w-transforme_tache{background:#f3e8fd;color:#8e3fd0}.accw-transforme_tache{border-left-color:#a35ee0}.w-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tag.r-pret{background:#e3f4ea;color:var(--ok)}.tag.r-presque{background:#fdf3e0;color:var(--warn)}.tag.r-manque{background:#fbe9e7;color:var(--bad)}
 .paybar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 22px;background:#fdecea;border-bottom:1px solid #f3c4bd;font-size:14px}
 .payitem{display:inline-flex;gap:8px;align-items:center;background:#fff;border:1px solid #f3c4bd;border-radius:8px;padding:4px 6px 4px 10px}
@@ -2447,14 +2447,27 @@ function viewWatches() {
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") openWatch(el.dataset.id); });
   });
 }
+// Résumé d'une veille sur sa carte (règle de Hamed) : ouverture, clôture, ce qu'on y gagne, gratuit ou payant
+function watchBlocks(w) {
+  const todo = `<span class="wb-todo">À préciser</span>`;
+  const d = (x) => x ? `<b>${MBInvoice.fmtDate(x)}</b>${daysUntil(x) >= 0 && daysUntil(x) <= 30 ? ` <span class="wb-soon">${daysUntil(x) === 0 ? "aujourd'hui" : "J-" + daysUntil(x)}</span>` : ""}` : null;
+  const open = d(w.opens_at) || (["ouvert", "transforme_tache", "postule", "en_attente"].includes(w.status) ? `<b>Déjà ouvert</b>` : todo);
+  const close = d(w.deadline) || todo;
+  const price = w.cost_type === "gratuit" ? `<b class="wb-free">Gratuit</b>` : w.cost_type === "payant" ? `<b class="wb-paid">Payant</b>${w.cost_details ? `<div class="wb-sub">${esc(w.cost_details)}</div>` : ""}` : todo;
+  return `<div class="wblocks">
+    <div class="wb"><span>Ouverture</span>${open}</div>
+    <div class="wb"><span>Clôture</span>${close}</div>
+    <div class="wb wb-wide"><span>Ce qu'on y gagne</span>${w.gain ? `<div class="wb-gain">${esc(w.gain)}</div>` : todo}</div>
+    <div class="wb wb-wide"><span>Prix</span>${price}</div>
+  </div>`;
+}
 function watchCard(w) {
   return `
     <article class="topic click accw-${esc(w.status)} ${w.active ? "" : "inactive"}" data-id="${esc(w.id)}" tabindex="0">
       <div class="topic-top"><span class="tag w-${esc(w.status)}">${WSTATUS[w.status] || esc(w.status)}</span>${w.readiness ? `<span class="tag r-${esc(w.readiness)}">${WREADY[w.readiness]}</span>` : ""}<span class="sp"></span>${w.active ? "" : `<span class="muted" style="font-size:12px">En pause</span>`}</div>
       <h3>${esc(w.name)}</h3>
       ${w.organizer ? `<div class="org">${esc(w.organizer)}</div>` : ""}
-      ${w.last_summary ? `<p class="clamp">${esc(w.last_summary)}</p>` : `<p class="muted">Pas encore vérifiée.</p>`}
-      ${w.deadline || w.opens_at ? `<div class="date-box">${w.deadline ? `Clôture <b>${MBInvoice.fmtDate(w.deadline)}</b>` : `Ouverture prévue <b>${MBInvoice.fmtDate(w.opens_at)}</b>`}</div>` : ""}
+      ${watchBlocks(w)}
       ${w.status === "transforme_tache" && w.task_id ? (() => { const t = (S.data.tasks || []).find((x) => x.id === w.task_id); return t ? `<div class="muted" style="font-size:13px;margin-top:6px">→ Tâche ${esc(t.number)}${t.status === "annule" ? " (annulée)" : t.status === "fait" ? " (faite)" : ""}</div>` : ""; })() : ""}
       <div class="topic-foot"><span class="num">${esc(w.number)}</span>${w.project ? `<span>${esc(w.project)}</span>` : ""}${w.last_checked_at ? `<span>Vérifiée ${fmtDT(w.last_checked_at)}</span>` : ""}</div>
     </article>`;
@@ -2514,6 +2527,9 @@ async function openWatch(id) {
           <div><label for="w-open">Ouverture prévue</label><input id="w-open" type="date" value="${esc(w.opens_at || "")}"></div>
           <div><label for="w-dl">Date limite</label><input id="w-dl" type="date" value="${esc(w.deadline || "")}"></div>
         </div>
+        <div><label for="w-gain">Ce qu'on y gagne</label><textarea id="w-gain" rows="2" placeholder="Ex. 10 000 € de dotation, scène au festival, accompagnement 6 mois…">${esc(w.gain || "")}</textarea></div>
+        <div class="grid g2"><div><label for="w-cost">Prix</label><select id="w-cost"><option value="">À préciser</option><option value="gratuit" ${w.cost_type === "gratuit" ? "selected" : ""}>Gratuit</option><option value="payant" ${w.cost_type === "payant" ? "selected" : ""}>Payant</option></select></div>
+          <div><label for="w-costd">Montant / conditions (si payant)</label><input id="w-costd" value="${esc(w.cost_details || "")}" placeholder="Ex. 50 € de frais de dossier"></div></div>
         <label class="check"><input type="checkbox" id="w-act" ${w.active ? "checked" : ""}> Veille active (vérifiée chaque matin)</label>
         ${topic ? `<p class="muted" style="margin:0">Liée à la consultation ${esc(topic.number)} · ${esc(topic.title)}</p>` : ""}
         <div class="row-actions" style="margin:0"><button class="btn" type="submit">Enregistrer</button>${id ? `<button class="btn danger" type="button" id="w-del">Supprimer</button>` : ""}</div>
@@ -2537,7 +2553,14 @@ async function openWatch(id) {
     const watch = { id: w.id, name: $("#w-name").value, organizer: $("#w-org").value, project: $("#w-proj").value.trim(),
       urls: $("#w-urls").value.split(/\s+/).filter(Boolean), what_to_watch: $("#w-what").value, status: $("#w-st").value,
       opens_at: $("#w-open").value || null, deadline: $("#w-dl").value || null, active: $("#w-act").checked };
-    try { const r = await api("watch.save", { watch }); await refresh(); toast("Veille enregistrée : " + r.watch.number); openWatch(r.watch.id); } catch (err) { toast(err.message); }
+    try {
+      const r = await api("watch.save", { watch });
+      // Résumé de la carte (gain, prix) : petite fonction « veille-tache »
+      const res = await fetch(API.replace(/facturation$/, "veille-tache"), { method: "POST", headers: { "content-type": "application/json", apikey: PUBKEY, authorization: "Bearer " + token },
+        body: JSON.stringify({ action: "infos", id: r.watch.id, gain: $("#w-gain").value, cost_type: $("#w-cost").value, cost_details: $("#w-costd").value }) });
+      if (!res.ok) { const x = await res.json().catch(() => ({})); toast("Veille enregistrée, mais pas le gain ni le prix : " + (x.error || res.status)); }
+      await refresh(); toast("Veille enregistrée : " + r.watch.number); openWatch(r.watch.id);
+    } catch (err) { toast(err.message); }
   });
   lockForm("veilles", !id);
   $("#w-del")?.addEventListener("click", async () => {
