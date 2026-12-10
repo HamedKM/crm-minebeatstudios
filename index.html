@@ -783,9 +783,10 @@ async function load() {
   render(); if (can("journal")) syncLocal(false);
   // Ouverture depuis une notification : ?tache=<id> ouvre la tâche
   const openTaskParam = (id) => { const t = (S.data.tasks || []).find((x) => x.id === id); if (!t) return; S.tab = "taches"; render(); taskModal(t); };
-  const qp = new URLSearchParams(location.search).get("tache");
-  if (qp) { history.replaceState(null, "", location.pathname); openTaskParam(qp); }
-  if ("serviceWorker" in navigator && !window.__swMsg) { window.__swMsg = true; navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.tache) refresh().then(() => openTaskParam(e.data.tache)).catch(() => {}); }); }
+  const openPayParam = (id) => { const r = (S.data.renewals || []).find((x) => x.id === id); if (!r) return; S.tab = "renouv"; render(); renewalModal(r); };
+  const qs = new URLSearchParams(location.search), qp = qs.get("tache"), qr = qs.get("paiement");
+  if (qp || qr) { history.replaceState(null, "", location.pathname); qp ? openTaskParam(qp) : openPayParam(qr); }
+  if ("serviceWorker" in navigator && !window.__swMsg) { window.__swMsg = true; navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.tache) refresh().then(() => openTaskParam(e.data.tache)).catch(() => {}); if (e.data?.paiement) refresh().then(() => openPayParam(e.data.paiement)).catch(() => {}); }); }
   // Garde l'abonnement de cet appareil à jour côté serveur (sans rien demander)
   if (pushSupported() && Notification.permission === "granted") currentSub().then((sub) => sub && notifApi("subscribe", { subscription: sub.toJSON(), device: deviceName() })).catch(() => {});
   const pays = dueRenewals();
@@ -1038,8 +1039,8 @@ async function enablePush() {
   await notifApi("subscribe", { subscription: sub.toJSON(), device: deviceName() });
 }
 async function notifModal() {
-  openModal(`<h2>🔔 Notifications des tâches</h2>
-    <p class="muted" style="margin-top:0">Tu es prévenu pour les tâches dont tu es responsable : celles à faire <b>aujourd'hui</b> (à 9 h, ou tout de suite si elles sont ajoutées dans la journée ou après 19 h la veille) et celles dont le <b>commencement</b> arrive.</p>
+  openModal(`<h2>🔔 Notifications</h2>
+    <p class="muted" style="margin-top:0">Tu es prévenu pour ce dont tu es responsable : les <b>tâches à faire aujourd'hui</b>, les <b>tâches dont le commencement arrive</b>, et les <b>paiements à faire demain ou aujourd'hui</b>. À 9 h, ou tout de suite si c'est ajouté dans la journée ou après 19 h la veille.</p>
     <div id="nt-body" class="muted">Vérification…</div>
     <div class="row-actions" style="margin-top:14px"><button class="btn ghost" type="button" data-close>Fermer</button></div>`);
   const body = $("#nt-body");
